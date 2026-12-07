@@ -214,23 +214,153 @@ async function syncUserToBackend(userObj) {
         await apiRequest(USERS_ENDPOINT, {
             method: "POST",
             body: {
+                action: "get_profile",
+                uid: userObj.uid || cleanUsername,
                 doc_id: userObj.uid || cleanUsername,
                 name: userObj.displayName || userObj.email,
                 username: cleanUsername,
                 email: userObj.email,
                 phone: userObj.phone || "",
-                phoneVerified: Boolean(userObj.phoneVerified),
-                playerId: userObj.playerId || "",
-                accountType: "mayor",
-                tipoRegistro: "web",
-                saldo: Number(userObj.saldo || 0),
-                points: Number(userObj.points || 0),
-                aprobado: true,
-                enRevision: false
+                phone_verified: Boolean(userObj.phoneVerified) ? 1 : 0,
+                player_id: userObj.playerId || "",
+                balance: Number(userObj.saldo || 0),
+                points: Number(userObj.points || 0)
             }
         });
     } catch (err) {
         console.warn("No se pudo sincronizar usuario con el servidor:", err?.message || err);
+    }
+}
+
+function renderAccountHistorySubscreens() {
+    const pagosList = document.getElementById("subscreen-pagos-list");
+    const movList = document.getElementById("subscreen-movimiento-list");
+
+    const activeUid = currentUser ? currentUser.uid : null;
+    const rec = activeUid ? (getUserRecord(activeUid) || {}) : {};
+    const orders = Array.isArray(rec.orders) ? rec.orders : [];
+    const txs = Array.isArray(rec.wallet_transactions) ? rec.wallet_transactions : [];
+    const ptsHist = Array.isArray(rec.points_history) ? rec.points_history : [];
+
+    if (pagosList) {
+        if (!activeUid) {
+            pagosList.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Inicia sesión para ver tus compras y pagos de diamantes.</p>`;
+        } else if (orders.length === 0) {
+            pagosList.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Aún no tienes compras o pagos registrados.</p>`;
+        } else {
+            pagosList.innerHTML = orders.map((ord) => {
+                const dateStr = ord.timestamp ? new Date(ord.timestamp).toLocaleString() : "Reciente";
+                const statusBadge = String(ord.status || "COMPLETADO").toUpperCase();
+                return `
+                    <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-bold text-white">${ord.product || "Recarga"}</p>
+                            <p class="text-[11px] text-gray-400">${ord.game || "Juego"} · ${ord.playerDetails || ord.playerId || "—"}</p>
+                            <p class="text-[10px] text-gray-500 mt-0.5">${dateStr}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs font-orbitron font-bold text-emerald-400">$${Number(ord.price || 0).toFixed(2)}</p>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${statusBadge}</span>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+    }
+
+    if (movList) {
+        const combined = [
+            ...txs.map((t) => ({
+                title: t.bank || t.type || "Movimiento de saldo",
+                detail: t.type || "MOVIMIENTO",
+                amountText: `${t.type === "DEPOSITO" ? "+" : "-"}$${Number(t.amount || 0).toFixed(2)}`,
+                amountClass: t.type === "DEPOSITO" ? "text-emerald-400" : "text-rose-400",
+                ts: t.timestamp || ""
+            })),
+            ...ptsHist.map((p) => ({
+                title: p.detail || p.type || "Movimiento de Points",
+                detail: "POINTS",
+                amountText: `${Number(p.points || 0) >= 0 ? "+" : ""}${Number(p.points || 0)} PTS`,
+                amountClass: Number(p.points || 0) >= 0 ? "text-amber-300" : "text-cyan-300",
+                ts: p.timestamp || ""
+            }))
+        ].sort((a, b) => new Date(b.ts || 0) - new Date(a.ts || 0));
+
+        if (!activeUid) {
+            movList.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Inicia sesión para ver tu historial de saldo, depósitos y canjes.</p>`;
+        } else if (combined.length === 0) {
+            movList.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Aún no tienes movimientos registrados.</p>`;
+        } else {
+            movList.innerHTML = combined.map((m) => {
+                const dateStr = m.ts ? new Date(m.ts).toLocaleString() : "Reciente";
+                return `
+                    <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-bold text-white">${m.title}</p>
+                            <p class="text-[10px] text-gray-400">${m.detail} · ${dateStr}</p>
+                        </div>
+                        <span class="text-xs font-orbitron font-bold ${m.amountClass}">${m.amountText}</span>
+                    </div>
+                `;
+            }).join("");
+        }
+    }
+
+    if (activeUid && (currentUser.uid || currentUser.email)) {
+        const uidParam = encodeURIComponent(currentUser.uid || currentUser.email);
+        apiRequest(`${USERS_ENDPOINT}?action=get_history&uid=${uidParam}`, { method: "GET" })
+            .then((res) => {
+                if (!res || !res.ok) return;
+                const serverOrders = Array.isArray(res.orders) ? res.orders.map((o) => ({
+                    id: `SRV-${o.id}`,
+                    game: o.game,
+                    product: o.pack_name,
+                    price: Number(o.amount || 0),
+                    playerId: o.player_id,
+                    playerDetails: o.player_id ? `ID ${o.player_id}` : "",
+                    paymentMethod: o.payment_method,
+                    status: o.status,
+                    timestamp: o.created_at
+                })) : [];
+
+                const serverMovs = Array.isArray(res.movements) ? res.movements.map((mv) => ({
+                    id: `MOV-${mv.id}`,
+                    type: mv.type,
+                    amount: Math.abs(Number(mv.amount || 0)),
+                    bank: mv.description,
+                    status: mv.status,
+                    timestamp: mv.created_at
+                })) : [];
+
+                if (serverOrders.length > 0 && pagosList) {
+                    pagosList.innerHTML = serverOrders.map((ord) => `
+                        <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold text-white">${ord.product}</p>
+                                <p class="text-[11px] text-gray-400">${ord.game} · ${ord.playerDetails || "—"}</p>
+                                <p class="text-[10px] text-gray-500 mt-0.5">${ord.timestamp || ""}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xs font-orbitron font-bold text-emerald-400">$${Number(ord.price || 0).toFixed(2)}</p>
+                                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${ord.status || "COMPLETADO"}</span>
+                            </div>
+                        </div>
+                    `).join("");
+                }
+
+                if (serverMovs.length > 0 && movList) {
+                    movList.innerHTML = serverMovs.map((m) => `
+                        <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold text-white">${m.bank}</p>
+                                <p class="text-[10px] text-gray-400">${m.type} · ${m.timestamp || ""}</p>
+                            </div>
+                            <span class="text-xs font-orbitron font-bold ${m.type === "DEPOSITO" ? "text-emerald-400" : "text-amber-300"}">$${Number(m.amount || 0).toFixed(2)}</span>
+                        </div>
+                    `).join("");
+                }
+            })
+            .catch(() => {});
     }
 }
 
@@ -260,6 +390,7 @@ function syncAccountSubscreenUI() {
         if (typeof window.setPhoneVerificationUI === "function") {
             window.setPhoneVerificationUI("—", false);
         }
+        renderAccountHistorySubscreens();
         return;
     }
 
@@ -286,6 +417,7 @@ function syncAccountSubscreenUI() {
     if (typeof window.setPhoneVerificationUI === "function") {
         window.setPhoneVerificationUI(phone, Boolean(rec.phoneVerified));
     }
+    renderAccountHistorySubscreens();
 }
 
 window.saveProfileEdit = async function() {
@@ -1311,6 +1443,7 @@ function loadUserWallet(userId) {
         if (tableBody) {
             tableBody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-500">Inicia sesión para ver tu billetera.</td></tr>`;
         }
+        renderAccountHistorySubscreens();
         return;
     }
 
@@ -1330,6 +1463,7 @@ function loadUserWallet(userId) {
 
     if (transactions.length === 0) {
         tableBody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-500">No tienes transacciones registradas aún.</td></tr>`;
+        renderAccountHistorySubscreens();
         return;
     }
 
@@ -1358,6 +1492,8 @@ function loadUserWallet(userId) {
             </tr>
         `;
     }).join("");
+
+    renderAccountHistorySubscreens();
 }
 
 window.submitDepositRequest = async function() {
@@ -2091,6 +2227,20 @@ window.saveOrderToFirestore = async function(orderData) {
     });
     saveUserRecord(currentUser.uid, { orders });
 
+    apiRequest(USERS_ENDPOINT, {
+        method: "POST",
+        body: {
+            action: "create_order",
+            uid: currentUser.uid,
+            email: currentUser.email,
+            game: orderData.game || "Juego",
+            pack_name: orderData.product || "Pack",
+            player_id: orderData.playerId || orderData.playerDetails || "",
+            amount: Number(orderData.price || 0),
+            payment_method: orderData.paymentMethod || "saldo"
+        }
+    }).catch(() => {});
+
     if (typeof window.setActivePendingOrder === "function") {
         window.setActivePendingOrder(orderId);
     }
@@ -2103,6 +2253,7 @@ async function loadUserOrders() {
 
     if (!currentUser) {
         container.innerHTML = `<div class="bg-cyber-card p-8 rounded-3xl border border-cyber-border text-center"><p class="text-xs text-gray-400">Inicia sesión para ver tus órdenes.</p></div>`;
+        renderAccountHistorySubscreens();
         return;
     }
 
@@ -2111,6 +2262,7 @@ async function loadUserOrders() {
 
     if (orders.length === 0) {
         container.innerHTML = `<div class="bg-cyber-card p-8 rounded-3xl border border-cyber-border text-center"><p class="text-xs text-gray-400">No tienes órdenes recientes.</p></div>`;
+        renderAccountHistorySubscreens();
         return;
     }
 
@@ -2132,6 +2284,8 @@ async function loadUserOrders() {
             </div>
         `;
     }).join("");
+
+    renderAccountHistorySubscreens();
 }
 
 // ==========================================

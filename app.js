@@ -6,7 +6,7 @@ let API_BASE = String(
 ).replace(/\/+$/, "");
 
 const API_KEY = window.ZENITH_API_KEY || "db_live_5b0b4c75d5273fc144ff0316d170479d82b5994e";
-const USERS_ENDPOINT = window.ZENITH_USERS_ENDPOINT || "/users";
+const USERS_ENDPOINT = window.ZENITH_USERS_ENDPOINT || "/zenith/app.php";
 
 let apiSyncPromise = null;
 

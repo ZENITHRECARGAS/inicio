@@ -9,49 +9,60 @@ const API_KEY = window.ZENITH_API_KEY || "db_live_5b0b4c75d5273fc144ff0316d17047
 
 let apiSyncPromise = null;
 
+function isRunningLocallyInBrowser() {
+    const host = String(window.location?.hostname || "").toLowerCase();
+    const protocol = String(window.location?.protocol || "").toLowerCase();
+    return protocol === "http:" && (host === "localhost" || host === "127.0.0.1");
+}
+
 async function syncApiBaseUrl(force = false) {
     if (apiSyncPromise && !force) return apiSyncPromise;
 
     apiSyncPromise = (async () => {
-        // 1. Intento directo en tu laptop (API interna de ngrok)
-        try {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 900);
-            const res = await fetch("http://127.0.0.1:4040/api/tunnels", {
-                signal: controller.signal
-            });
-            clearTimeout(timer);
+        // 1. Intento directo en tu laptop (solo si se abre en localhost / 127.0.0.1 por HTTP)
+        if (isRunningLocallyInBrowser()) {
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 900);
+                const res = await fetch("http://127.0.0.1:4040/api/tunnels", {
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
 
-            if (res.ok) {
-                const data = await res.json();
-                const tunnels = Array.isArray(data.tunnels) ? data.tunnels : [];
-                const httpsTunnel =
-                    tunnels.find((t) => String(t.public_url || "").startsWith("https://")) ||
-                    tunnels[0];
-                const localNgrokUrl = String(httpsTunnel?.public_url || "").replace(/\/+$/, "");
-                if (localNgrokUrl) {
-                    API_BASE = localNgrokUrl;
-                    localStorage.setItem("zenith_api_base_url", localNgrokUrl);
-                    return API_BASE;
+                if (res.ok) {
+                    const data = await res.json();
+                    const tunnels = Array.isArray(data.tunnels) ? data.tunnels : [];
+                    const httpsTunnel =
+                        tunnels.find((t) => String(t.public_url || "").startsWith("https://")) ||
+                        tunnels[0];
+                    const localNgrokUrl = String(httpsTunnel?.public_url || "").replace(/\/+$/, "");
+                    if (localNgrokUrl) {
+                        API_BASE = localNgrokUrl;
+                        localStorage.setItem("zenith_api_base_url", localNgrokUrl);
+                        return API_BASE;
+                    }
                 }
-            }
-        } catch (_) {}
+            } catch (_) {}
+        }
 
-        // 2. Intento desde GitHub Pages (lee api-config.json publicado por sync-github.js)
-        try {
-            const resGh = await fetch(`./api-config.json?t=${Date.now()}`, {
-                cache: "no-store"
-            });
-            if (resGh.ok) {
-                const cfg = await resGh.json();
-                const ghUrl = String(cfg.apiUrl || "").replace(/\/+$/, "");
-                if (ghUrl) {
-                    API_BASE = ghUrl;
-                    localStorage.setItem("zenith_api_base_url", ghUrl);
-                    return API_BASE;
+        // 2. Intento desde GitHub Pages u otro host (lee api-config.json sin caché)
+        const configPaths = ["./api-config.json", "../api-config.json"];
+        for (const path of configPaths) {
+            try {
+                const resGh = await fetch(`${path}?t=${Date.now()}`, {
+                    cache: "no-store"
+                });
+                if (resGh.ok) {
+                    const cfg = await resGh.json();
+                    const ghUrl = String(cfg.apiUrl || "").replace(/\/+$/, "");
+                    if (ghUrl) {
+                        API_BASE = ghUrl;
+                        localStorage.setItem("zenith_api_base_url", ghUrl);
+                        return API_BASE;
+                    }
                 }
-            }
-        } catch (_) {}
+            } catch (_) {}
+        }
 
         return API_BASE;
     })();

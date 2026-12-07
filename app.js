@@ -100,9 +100,6 @@ let lastVerifiedNickname = "";
 const awardedOrderIds = new Set();
 const sentWhatsAppOrders = new Set();
 
-// ==========================================
-// UTILIDADES DE ALMACENAMIENTO Y API
-// ==========================================
 function readJsonStorage(key, fallback) {
     try {
         const raw = localStorage.getItem(key);
@@ -495,9 +492,6 @@ window.sendSubscreenChatMessage = async function(event) {
     if (input) input.value = "";
 };
 
-// ==========================================
-// VERIFICACIÓN Y GESTIÓN DE TELÉFONO + WHATSAPP
-// ==========================================
 function normalizePhoneDigits(rawPhone = "") {
     let digits = String(rawPhone || "").replace(/\D/g, "");
     if (!digits) return "";
@@ -609,9 +603,6 @@ window.sendPurchaseInvoiceWhatsAppImage = async function(invoiceData = {}, userI
     }
 };
 
-// ==========================================
-// ENVÍO AUTOMÁTICO DE FACTURA DIGITAL (EMAILJS)
-// ==========================================
 const EMAILJS_CONFIG = {
     publicKey: "EsJo9P8bpcPTcAjNY",
     serviceId: "service_vbws96j",
@@ -736,9 +727,6 @@ window.sendPurchaseInvoiceEmail = async function(invoiceData = {}) {
     }
 };
 
-// ==========================================
-// EFECTO DE NIEVE CAYENDO (SNOWFALL)
-// ==========================================
 function initSnowfallEffect() {
     if (window.__zenithSnowfallInitialized) return;
     window.__zenithSnowfallInitialized = true;
@@ -831,9 +819,6 @@ function initSnowfallEffect() {
     }
 }
 
-// ==========================================
-// MÓDULO DE POINTS Y CANJES
-// ==========================================
 const POINTS_CONFIG = {
     pointsPerDollar: 10,
     bonusPerOrder: 0,
@@ -1351,9 +1336,6 @@ function loadPointsHistory(userId) {
     }).join("");
 }
 
-// ==========================================
-// SESIÓN LOCAL + SINCRONIZACIÓN CON API KEY
-// ==========================================
 function playCyberNotificationSound() {
     try {
         const audio = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
@@ -1393,28 +1375,168 @@ function activateSession(userObj) {
     syncAccountSubscreenUI();
 }
 
-window.loginWithGoogle = async () => {
-    const emailInput = prompt("Ingresa tu correo de Google para continuar:", "jugador@gmail.com");
-    const email = String(emailInput || "").trim().toLowerCase();
-    if (!email || !email.includes("@")) {
-        showNotification("Correo Requerido", "Ingresa un correo electrónico válido.", "warning");
+const GOOGLE_CLIENT_ID = "29164676326-ivcenbi0prg0ldujknvvstg67f0hiusr.apps.googleusercontent.com";
+let googleGisPromise = null;
+let googleOneTapInitialized = false;
+
+function decodeJwtPayload(token) {
+    try {
+        const parts = String(token || "").split(".");
+        if (parts.length < 2) return null;
+        const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+        const jsonStr = decodeURIComponent(
+            atob(padded)
+                .split("")
+                .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+                .join("")
+        );
+        return JSON.parse(jsonStr);
+    } catch (_) {
+        return null;
+    }
+}
+
+function handleGoogleCredentialResponse(response) {
+    const credential = response?.credential;
+    const payload = decodeJwtPayload(credential);
+    if (!payload || !payload.email) {
+        showNotification("Error de Google", "No se pudo leer la cuenta de Google seleccionada.", "error");
         return;
     }
 
-    const uid = `usr_${btoa(email).replace(/[^a-zA-Z0-9]/g, "").slice(0, 18)}`;
-    const namePart = email.split("@")[0].replace(/[._-]+/g, " ");
-    const displayName = namePart.replace(/\b\w/g, (c) => c.toUpperCase());
+    const email = String(payload.email).trim().toLowerCase();
+    const uid = `usr_${String(payload.sub || btoa(email)).replace(/[^a-zA-Z0-9]/g, "").slice(0, 22)}`;
+    const displayName = String(payload.name || email.split("@")[0].replace(/[._-]+/g, " ")).trim();
+    const photoURL = payload.picture || `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(email)}`;
 
     const userObj = {
         uid,
         email,
         displayName,
-        photoURL: `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(email)}`
+        photoURL,
+        googleSub: payload.sub || ""
     };
 
     activateSession(userObj);
     closeAuthModal();
-    showNotification("¡Bienvenido!", `Sesión iniciada como ${displayName}.`, "success");
+    showNotification("¡Bienvenido!", `Sesión iniciada con Google como ${displayName}.`, "success");
+}
+
+function ensureGoogleIdentityServices() {
+    if (window.google?.accounts?.id) {
+        if (!googleOneTapInitialized && GOOGLE_CLIENT_ID) {
+            window.google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleGoogleCredentialResponse,
+                auto_select: false,
+                cancel_on_tap_outside: true
+            });
+            googleOneTapInitialized = true;
+        }
+        return Promise.resolve(window.google.accounts.id);
+    }
+
+    if (googleGisPromise) return googleGisPromise;
+
+    googleGisPromise = new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+        if (existing) {
+            existing.addEventListener("load", () => {
+                if (window.google?.accounts?.id && !googleOneTapInitialized && GOOGLE_CLIENT_ID) {
+                    window.google.accounts.id.initialize({
+                        client_id: GOOGLE_CLIENT_ID,
+                        callback: handleGoogleCredentialResponse,
+                        auto_select: false,
+                        cancel_on_tap_outside: true
+                    });
+                    googleOneTapInitialized = true;
+                }
+                resolve(window.google?.accounts?.id || null);
+            });
+            existing.addEventListener("error", () => reject(new Error("Error cargando Google Identity Services")));
+            return;
+        }
+
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client";
+        script.async = true;
+        script.defer = true;
+        script.onload = () => {
+            try {
+                if (window.google?.accounts?.id && GOOGLE_CLIENT_ID) {
+                    window.google.accounts.id.initialize({
+                        client_id: GOOGLE_CLIENT_ID,
+                        callback: handleGoogleCredentialResponse,
+                        auto_select: false,
+                        cancel_on_tap_outside: true
+                    });
+                    googleOneTapInitialized = true;
+                    resolve(window.google.accounts.id);
+                } else {
+                    reject(new Error("Google Identity Services no disponible"));
+                }
+            } catch (err) {
+                reject(err);
+            }
+        };
+        script.onerror = () => reject(new Error("No se pudo cargar accounts.google.com/gsi/client"));
+        document.head.appendChild(script);
+    });
+
+    return googleGisPromise;
+}
+
+window.loginWithGoogle = async () => {
+    try {
+        const gis = await ensureGoogleIdentityServices();
+        if (!gis) {
+            showNotification("Google no disponible", "Verifica tu conexión y los orígenes autorizados en Google Cloud.", "warning");
+            return;
+        }
+
+        let hostContainer = document.getElementById("gis-google-btn-host");
+        if (!hostContainer) {
+            hostContainer = document.createElement("div");
+            hostContainer.id = "gis-google-btn-host";
+            Object.assign(hostContainer.style, {
+                position: "fixed",
+                top: "-9999px",
+                left: "-9999px",
+                opacity: "0",
+                pointerEvents: "none"
+            });
+            document.body.appendChild(hostContainer);
+        }
+        hostContainer.innerHTML = "";
+        gis.renderButton(hostContainer, {
+            type: "standard",
+            theme: "filled_black",
+            size: "large",
+            text: "continue_with",
+            width: 300
+        });
+
+        setTimeout(() => {
+            const clickable = hostContainer.querySelector('div[role="button"], iframe');
+            if (clickable && typeof clickable.click === "function") {
+                clickable.click();
+            } else {
+                gis.prompt((notification) => {
+                    if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+                        showNotification(
+                            "Ventana de Google",
+                            "Asegúrate de permitir ventanas emergentes y tener https://zenithrecargas.github.io en Google Cloud.",
+                            "warning"
+                        );
+                    }
+                });
+            }
+        }, 120);
+    } catch (err) {
+        console.error("Error al iniciar sesión con Google:", err);
+        showNotification("Error con Google", "No se pudo abrir el inicio de sesión de Google.", "error");
+    }
 };
 
 window.logoutUser = async () => {
@@ -1430,9 +1552,6 @@ window.logoutUser = async () => {
     showNotification("Sesión Cerrada", "Has salido de tu cuenta.", "info");
 };
 
-// ==========================================
-// BILLETERA Y SALDO
-// ==========================================
 function loadUserWallet(userId) {
     const balanceEl = document.getElementById("userWalletBalance");
     const tableBody = document.getElementById("walletHistoryTable");
@@ -1546,9 +1665,6 @@ window.showReceiptModal = function(id, date, type, bank, amount) {
     document.getElementById("receipt-modal").classList.remove("hidden");
 };
 
-// ==========================================
-// SUSCRIPCIONES
-// ==========================================
 let selectedSubName = "";
 let selectedSubBasePrice = 0;
 let selectedSubDurationType = "Mes";
@@ -1721,9 +1837,6 @@ window.processSubscriptionPurchase = async function() {
     switchTab("support");
 };
 
-// ==========================================
-// NOTIFICACIONES Y UI DE SESIÓN
-// ==========================================
 window.toggleNotificationCenter = function(event) {
     if (event) event.stopPropagation();
     const dropdown = document.getElementById("notification-dropdown");
@@ -1915,9 +2028,6 @@ function loadLiveChatMessages() {
     container.scrollTop = container.scrollHeight;
 }
 
-// ==========================================
-// CATÁLOGO Y WORKSPACE
-// ==========================================
 const catalogData = {
     freefire: {
         name: "FREE FIRE",
@@ -2175,9 +2285,6 @@ function renderCatalog() {
     }).join("");
 }
 
-// ==========================================
-// CHECKOUT Y ÓRDENES
-// ==========================================
 window.closeCheckoutModal = function() {
     document.getElementById("checkout-modal").classList.add("hidden");
 };
@@ -2288,9 +2395,6 @@ async function loadUserOrders() {
     renderAccountHistorySubscreens();
 }
 
-// ==========================================
-// MODALES Y UI
-// ==========================================
 window.openAuthModal = function() { document.getElementById("auth-modal")?.classList.remove("hidden"); };
 window.closeAuthModal = function() { document.getElementById("auth-modal")?.classList.add("hidden"); };
 window.toggleMobileMenu = function() { document.getElementById("mobile-menu")?.classList.toggle("hidden"); };
@@ -2307,9 +2411,6 @@ function showNotification(title, msg) {
     setTimeout(() => box.classList.add("translate-y-32", "opacity-0"), 3500);
 }
 
-// ==========================================
-// TOP RECARGADORES VIP POR SECTOR
-// ==========================================
 window.listenTopBuyers = function(cityName) {
     const container = document.getElementById("top-recargadores-container");
     const labelEl = document.getElementById("active-ranking-label");
@@ -2358,9 +2459,6 @@ window.initUserCity = function() {
     window.listenTopBuyers(savedCity);
 };
 
-// ==========================================
-// UBICACIÓN ECUADOR
-// ==========================================
 const ecuadorFullLocationData = {
     Costa: {
         Guayas: {
@@ -2519,9 +2617,6 @@ window.applyHeaderLocationChange = function() {
     showNotification("Ubicación Actualizada", `Mostrando el podio VIP de ${sectorVal}.`, "success");
 };
 
-// ==========================================
-// COOKIES, ESTADO Y LOADER INICIAL
-// ==========================================
 window.handleCookieChoice = function(choice) {
     localStorage.setItem(STORAGE_KEYS.cookieConsent, choice);
     document.getElementById("cookie-banner")?.classList.add("hidden");
@@ -2562,9 +2657,6 @@ async function hideInitialLoader() {
     }
 }
 
-// ==========================================
-// OVERLAY DE PEDIDO EN TIEMPO REAL
-// ==========================================
 window.setActivePendingOrder = function(orderId) {
     if (!orderId) return;
     localStorage.setItem(STORAGE_KEYS.pendingOrder, orderId);
@@ -2611,9 +2703,6 @@ window.closeOrderStatusOverlay = function() {
     localStorage.removeItem(STORAGE_KEYS.pendingOrder);
 };
 
-// ==========================================
-// TARJETA VIRTUAL ZWO
-// ==========================================
 function getRandom4Digits() {
     return Math.floor(1000 + Math.random() * 9000).toString();
 }
@@ -2691,9 +2780,6 @@ function renderZWOCardUI(cardData) {
     }
 }
 
-// ==========================================
-// WORKSPACE DE COMPRA POR JUEGO
-// ==========================================
 let workspaceGameKey = "freefire";
 let workspaceSelectedPack = null;
 let workspaceDiscountPercent = 0;
@@ -3094,9 +3180,6 @@ window.submitWorkspacePurchase = async function() {
     switchTab("history");
 };
 
-// ==========================================
-// ARRANQUE INICIAL
-// ==========================================
 document.addEventListener("DOMContentLoaded", async () => {
     try {
         await syncApiBaseUrl(true);

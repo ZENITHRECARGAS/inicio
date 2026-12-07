@@ -1,10 +1,11 @@
 // ==========================================
-// CONFIGURACIÓN PARA GITHUB + BACKEND app.php
-// Cambia DEFAULT_API_BASE por la URL pública HTTPS donde corre tu app.php
-// (ej. "https://tu-dominio.com" o "https://tu-servidor-php.onrender.com")
+// CONFIGURACIÓN PARA LOCALHOST (XAMPP) + BACKEND app.php + GOOGLE ADMIN LOGIN
 // ==========================================
-const DEFAULT_API_BASE = "https://tu-servidor-php.ejemplo.com";
+const DEFAULT_API_BASE = "http://localhost";
 const USERS_ENDPOINT = "/zenith/app.php";
+
+const GOOGLE_ADMIN_CLIENT_ID = window.GOOGLE_ADMIN_CLIENT_ID || "29164676326-ivcenbi0prg0ldujknvvstg67f0hiusr.apps.googleusercontent.com";
+const REQUIRED_ADMIN_GOOGLE_EMAIL = "delrosarioandy63@gmail.com";
 
 function getActiveApiBase() {
     const fromQuery = new URLSearchParams(window.location.search).get("api");
@@ -24,6 +25,10 @@ function getActiveApiBase() {
         return fromStorage.replace(/\/+$/, "");
     }
 
+    if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+        return window.location.origin.replace(/\/+$/, "");
+    }
+
     return String(DEFAULT_API_BASE || "").replace(/\/+$/, "");
 }
 
@@ -34,6 +39,17 @@ function getActiveApiKey() {
         ""
     ).trim();
 }
+
+window.setAdminApiKey = function(newApiKey) {
+    const cleanKey = String(newApiKey || "").trim();
+    if (!cleanKey) {
+        localStorage.removeItem("zenith_api_key");
+        showNotification("API Key removida", "Se limpió la API Key guardada.", "info");
+        return;
+    }
+    localStorage.setItem("zenith_api_key", cleanKey);
+    showNotification("API Key guardada", `Conectado con: ${cleanKey.substring(0, 10)}...`, "success");
+};
 
 window.setAdminApiServer = function(newBaseUrl, newApiKey = "") {
     const cleanUrl = String(newBaseUrl || "").trim().replace(/\/+$/, "");
@@ -46,7 +62,7 @@ window.setAdminApiServer = function(newBaseUrl, newApiKey = "") {
         localStorage.setItem("zenith_api_key", String(newApiKey).trim());
     }
     showNotification("Servidor actualizado", `Conectado a: ${cleanUrl}`, "success");
-    if (localStorage.getItem(STORAGE_KEYS.adminLogged) === "true") {
+    if (isAdminSessionValid()) {
         unlockAdminPanel();
     }
 };
@@ -54,6 +70,7 @@ window.setAdminApiServer = function(newBaseUrl, newApiKey = "") {
 const STORAGE_KEYS = {
     adminLogged: "zenith_admin_logged",
     adminEmail: "zenith_admin_email",
+    adminProfile: "zenith_admin_google_profile",
     usersMap: "zenith_local_users_v1",
     pointsConfig: "zenith_points_config",
     diamondPkgs: "zenith_diamond_points_packages",
@@ -69,8 +86,14 @@ const STORAGE_KEYS = {
 };
 
 const ALLOWED_ADMIN_EMAILS = [
-    "delrosarioandy63@gmail.com"
+    REQUIRED_ADMIN_GOOGLE_EMAIL
 ];
+
+function isAdminSessionValid() {
+    const logged = localStorage.getItem(STORAGE_KEYS.adminLogged) === "true";
+    const savedEmail = String(localStorage.getItem(STORAGE_KEYS.adminEmail) || "").trim().toLowerCase();
+    return logged && savedEmail === REQUIRED_ADMIN_GOOGLE_EMAIL;
+}
 
 // ==========================================
 // CATÁLOGO BASE DE PRECIOS POR DEFECTO
@@ -171,19 +194,23 @@ function resolvePhpUrl(endpoint = USERS_ENDPOINT) {
 
 async function apiPhpAction(payload = {}, query = "") {
     const url = `${resolvePhpUrl(USERS_ENDPOINT)}${query ? (query.startsWith("?") ? query : `?${query}`) : ""}`;
+    const apiKey = getActiveApiKey();
     const headers = {
         "Content-Type": "application/json",
         "ngrok-skip-browser-warning": "true"
     };
-    const apiKey = getActiveApiKey();
     if (apiKey) {
         headers["x-api-key"] = apiKey;
     }
 
+    const bodyPayload = apiKey && payload.api_key === undefined
+        ? { ...payload, api_key: apiKey }
+        : payload;
+
     const res = await fetch(url, {
         method: "POST",
         headers,
-        body: JSON.stringify(payload)
+        body: JSON.stringify(bodyPayload)
     });
 
     const rawText = await res.text();
@@ -320,23 +347,154 @@ async function getConfigDoc(docId) {
 }
 
 // ==========================================
-// AUTENTICACIÓN DE ADMINISTRADOR
+// AUTENTICACIÓN DE ADMINISTRADOR CON GOOGLE (delrosarioandy63@gmail.com) + API
 // ==========================================
-window.loginWithGoogleAdmin = async function() {
-    const emailInput = prompt("Ingresa tu correo autorizado de Administrador:", ALLOWED_ADMIN_EMAILS[0]);
-    const userEmail = String(emailInput || "").trim().toLowerCase();
+function decodeJwtPayload(token) {
+    try {
+        const base64Url = String(token || "").split(".")[1];
+        if (!base64Url) return null;
+        const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+        const jsonPayload = decodeURIComponent(
+            atob(base64)
+                .split("")
+                .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+                .join("")
+        );
+        return JSON.parse(jsonPayload);
+    } catch {
+        return null;
+    }
+}
 
-    if (!userEmail) return;
+async function completeGoogleAdminSignIn(googleUser) {
+    const email = String(googleUser?.email || "").trim().toLowerCase();
+    const name = String(googleUser?.name || "Administrador Zenith").trim();
+    const picture = String(googleUser?.picture || "").trim();
 
-    if (!ALLOWED_ADMIN_EMAILS.includes(userEmail)) {
-        showNotification("Acceso Denegado", "Este correo no tiene permisos de administrador.", "error");
+    if (email !== REQUIRED_ADMIN_GOOGLE_EMAIL) {
+        localStorage.removeItem(STORAGE_KEYS.adminLogged);
+        localStorage.removeItem(STORAGE_KEYS.adminEmail);
+        showNotification(
+            "Cuenta de Google no autorizada",
+            `Solo se permite iniciar sesión con ${REQUIRED_ADMIN_GOOGLE_EMAIL}.`,
+            "error"
+        );
         return;
     }
 
-    localStorage.setItem(STORAGE_KEYS.adminLogged, "true");
-    localStorage.setItem(STORAGE_KEYS.adminEmail, userEmail);
-    unlockAdminPanel();
-    showNotification("Bienvenido", `Sesión iniciada como ${userEmail}`, "success");
+    let apiKey = getActiveApiKey();
+    if (!apiKey) {
+        const enteredKey = prompt("Cuenta de Google verificada. Ingresa tu API Key generada (zn_...):");
+        if (enteredKey === null) return;
+        apiKey = String(enteredKey || "").trim();
+    }
+
+    if (!apiKey) {
+        showNotification("API Key requerida", "Ingresa la API Key generada para conectar con app.php.", "warning");
+        return;
+    }
+
+    try {
+        const res = await fetch(resolvePhpUrl(USERS_ENDPOINT), {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-api-key": apiKey
+            },
+            body: JSON.stringify({
+                action: "admin_connect_api",
+                api_key: apiKey,
+                admin_email: email
+            })
+        });
+        const data = await res.json();
+        if (!res.ok || data.ok === false) {
+            showNotification("Error de API", data.error || "No se pudo conectar con la API Key.", "error");
+            return;
+        }
+
+        localStorage.setItem("zenith_api_key", apiKey);
+        localStorage.setItem(STORAGE_KEYS.adminLogged, "true");
+        localStorage.setItem(STORAGE_KEYS.adminEmail, email);
+        writeJsonStorage(STORAGE_KEYS.adminProfile, { email, name, picture });
+
+        unlockAdminPanel();
+        showNotification("Bienvenido Admin", `Sesión de Google iniciada como ${email}`, "success");
+    } catch (err) {
+        showNotification("Error de conexión", err?.message || "Verifica XAMPP / app.php.", "error");
+    }
+}
+
+window.handleGoogleCredentialResponse = function(response) {
+    const payload = decodeJwtPayload(response?.credential);
+    if (!payload || !payload.email) {
+        showNotification("Error Google", "No se pudo leer la cuenta de Google.", "error");
+        return;
+    }
+    completeGoogleAdminSignIn({
+        email: payload.email,
+        name: payload.name,
+        picture: payload.picture
+    });
+};
+
+function initGoogleAdminAuth() {
+    const btnContainer = document.getElementById("google-admin-btn");
+    if (!window.google?.accounts?.id || !GOOGLE_ADMIN_CLIENT_ID) return;
+
+    window.google.accounts.id.initialize({
+        client_id: GOOGLE_ADMIN_CLIENT_ID,
+        callback: window.handleGoogleCredentialResponse,
+        auto_select: false
+    });
+
+    if (btnContainer && btnContainer.childElementCount === 0) {
+        window.google.accounts.id.renderButton(btnContainer, {
+            theme: "outline",
+            size: "large",
+            text: "signin_with",
+            shape: "pill"
+        });
+    }
+}
+
+window.loginWithGoogleAdmin = async function() {
+    initGoogleAdminAuth();
+
+    if (window.google?.accounts?.oauth2 && GOOGLE_ADMIN_CLIENT_ID) {
+        const tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_ADMIN_CLIENT_ID,
+            scope: "openid email profile",
+            callback: async (tokenResponse) => {
+                if (!tokenResponse?.access_token) {
+                    showNotification("Cancelado", "No se completó el inicio de sesión con Google.", "warning");
+                    return;
+                }
+                try {
+                    const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+                        headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+                    });
+                    const profile = await userInfoRes.json();
+                    await completeGoogleAdminSignIn(profile);
+                } catch {
+                    showNotification("Error Google", "No se pudo obtener el correo de Google.", "error");
+                }
+            }
+        });
+        tokenClient.requestAccessToken({ prompt: "select_account" });
+        return;
+    }
+
+    if (window.google?.accounts?.id) {
+        window.google.accounts.id.prompt();
+        return;
+    }
+
+    showNotification(
+        "Google SDK cargando",
+        `Espera un momento o recarga la página para iniciar sesión con ${REQUIRED_ADMIN_GOOGLE_EMAIL}.`,
+        "warning"
+    );
 };
 
 function unlockAdminPanel() {
@@ -345,6 +503,15 @@ function unlockAdminPanel() {
 
     if (loginScreen) loginScreen.classList.add("hidden");
     if (mainContent) mainContent.classList.remove("hidden");
+
+    const activeKey = getActiveApiKey();
+    if (activeKey) {
+        apiPhpAction({
+            action: "admin_connect_api",
+            api_key: activeKey,
+            admin_email: localStorage.getItem(STORAGE_KEYS.adminEmail) || REQUIRED_ADMIN_GOOGLE_EMAIL
+        }).catch((err) => console.warn("Aviso al conectar API admin:", err?.message || err));
+    }
 
     if (typeof loadAdminModerators === "function") loadAdminModerators();
     if (typeof loadAdminOrders === "function") loadAdminOrders();
@@ -365,6 +532,10 @@ function unlockAdminPanel() {
 window.logoutAdmin = function() {
     localStorage.removeItem(STORAGE_KEYS.adminLogged);
     localStorage.removeItem(STORAGE_KEYS.adminEmail);
+    localStorage.removeItem(STORAGE_KEYS.adminProfile);
+    if (window.google?.accounts?.id) {
+        window.google.accounts.id.disableAutoSelect();
+    }
     if (adminPollingTimer) clearInterval(adminPollingTimer);
     location.reload();
 };
@@ -588,6 +759,9 @@ window.deletePointRedeemProduct = async function(prodId) {
 // 1. GESTIÓN DE CHEQUES Y CÓDIGOS DE DESCUENTO
 // ==========================================
 document.addEventListener("DOMContentLoaded", () => {
+    initGoogleAdminAuth();
+    setTimeout(initGoogleAdminAuth, 800);
+
     const checkForm = document.getElementById("adminAddCheckForm");
     const depositInput = document.getElementById("adminCheckCode");
     const hourInput = document.getElementById("adminCheckHour");
@@ -644,7 +818,7 @@ document.addEventListener("DOMContentLoaded", () => {
         showNotification("¡Éxito!", `Cheque ${code} registrado por $${amount.toFixed(2)}.`, "success");
     });
 
-    if (localStorage.getItem(STORAGE_KEYS.adminLogged) === "true") {
+    if (isAdminSessionValid()) {
         unlockAdminPanel();
     }
 });
@@ -1023,6 +1197,13 @@ window.updateOrderStatus = async function(userId, orderId, newStatus) {
         orders: updatedOrders,
         notifications: updatedNotifs
     });
+
+    apiPhpAction({
+        action: "admin_update_order_status",
+        order_id: orderId,
+        status: newStatus.toUpperCase(),
+        note: reasonText
+    }).catch(() => {});
 
     showNotification(
         newStatus === "Verificada" ? "Aprobada" : "Rechazada",
@@ -2212,8 +2393,8 @@ window.removeBuyerFromTop = async function(userName, locationKey) {
 // CONTROL DE APAGADO Y ENCENDIDO REMOTO (ADMIN)
 // ==========================================
 window.toggleWebsitePower = async function(turnOn) {
-    if (localStorage.getItem(STORAGE_KEYS.adminLogged) !== "true") {
-        showNotification("Acceso Denegado", "Debes iniciar sesión como administrador.", "error");
+    if (!isAdminSessionValid()) {
+        showNotification("Acceso Denegado", `Debes iniciar sesión con Google (${REQUIRED_ADMIN_GOOGLE_EMAIL}).`, "error");
         return;
     }
 
@@ -2225,11 +2406,16 @@ window.toggleWebsitePower = async function(turnOn) {
         closed: !turnOn,
         message: customMessage,
         updatedAt: new Date().toISOString(),
-        updatedBy: localStorage.getItem(STORAGE_KEYS.adminEmail) || ALLOWED_ADMIN_EMAILS[0]
+        updatedBy: localStorage.getItem(STORAGE_KEYS.adminEmail) || REQUIRED_ADMIN_GOOGLE_EMAIL
     };
 
     writeJsonStorage(STORAGE_KEYS.siteStatus, statusPayload);
     await saveConfigDoc("website_status", statusPayload);
+    await apiPhpAction({
+        action: "admin_set_system_power",
+        online: Boolean(turnOn),
+        maintenance_msg: customMessage
+    }).catch(() => {});
 
     if (turnOn) {
         showNotification("¡Sistema Encendido!", "La página web está operando con normalidad.", "success");

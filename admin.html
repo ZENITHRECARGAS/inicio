@@ -34,7 +34,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
-    <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
+    <!-- Google Identity Services (Login Admin con Google) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- Tesseract OCR -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
     <link rel="stylesheet" href="admin.css">
 </head>
 <body class="min-h-screen cyber-grid flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
@@ -50,13 +53,15 @@
 
             <div class="space-y-2">
                 <h2 class="font-orbitron font-black text-2xl text-white">ACCESO <span class="text-cyber-neonCyan">ADMIN</span></h2>
-                <p class="text-xs text-gray-400">Inicia sesión con tu cuenta autorizada de Google para acceder al control del sistema.</p>
+                <p class="text-xs text-gray-400">Inicia sesión con tu cuenta autorizada de Google (<span class="text-cyber-neonCyan font-mono">delrosarioandy63@gmail.com</span>) para acceder al control del sistema.</p>
             </div>
 
-            <button onclick="loginWithGoogleAdmin()" class="w-full py-4 rounded-xl bg-white text-gray-900 font-bold text-xs uppercase tracking-wider shadow-lg hover:bg-gray-100 transition-all flex items-center justify-center space-x-3 cursor-pointer">
+            <button type="button" onclick="loginWithGoogleAdmin()" class="w-full py-4 rounded-xl bg-white text-gray-900 font-bold text-xs uppercase tracking-wider shadow-lg hover:bg-gray-100 transition-all flex items-center justify-center space-x-3 cursor-pointer">
                 <i class="fa-brands fa-google text-lg text-red-500"></i>
                 <span>Continuar con Google</span>
             </button>
+
+            <div id="google-admin-btn" class="flex justify-center min-h-[40px]"></div>
         </div>
     </div>
 
@@ -82,7 +87,7 @@
                         <i class="fa-solid fa-store"></i>
                         <span class="hidden sm:inline">Ver Tienda</span>
                     </a>
-                    <button onclick="logoutAdmin()" class="px-3 sm:px-4 py-2 rounded-xl bg-red-600/20 border border-red-500/40 text-red-400 hover:bg-red-600 hover:text-white text-xs font-semibold transition-all">
+                    <button type="button" onclick="logoutAdmin()" class="px-3 sm:px-4 py-2 rounded-xl bg-red-600/20 border border-red-500/40 text-red-400 hover:bg-red-600 hover:text-white text-xs font-semibold transition-all cursor-pointer">
                         <i class="fa-solid fa-power-off sm:hidden"></i>
                         <span class="hidden sm:inline">Cerrar Sesión</span>
                     </button>
@@ -107,7 +112,7 @@
                                     PORT :8080 · STANDBY
                                 </span>
                             </div>
-                            <p class="text-xs text-gray-400">Diagnostica la integridad del DOM, pestañas, formularios, OCR, backend (<code class="text-cyber-neonCyan">app.php</code> / phpMyAdmin) y módulos <code class="text-cyber-neonCyan">admin.js</code>.</p>
+                            <p class="text-xs text-gray-400">Diagnostica la integridad del DOM, pestañas, formularios, OCR, backend (<code class="text-cyber-neonCyan">/zenith/app.php</code> / phpMyAdmin) y módulos <code class="text-cyber-neonCyan">admin.js</code>.</p>
                         </div>
                     </div>
 
@@ -212,7 +217,7 @@
                             <h2 class="font-orbitron font-bold text-xl text-white">Gestión de Órdenes de Clientes</h2>
                             <p class="text-xs text-gray-400">Revisa los comprobantes subidos y cambia el estado de las recargas con los botones de verificación.</p>
                         </div>
-                        <button onclick="loadAdminOrders()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all">
+                        <button type="button" onclick="loadAdminOrders()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all cursor-pointer">
                             <i class="fa-solid fa-rotate mr-1"></i> Actualizar
                         </button>
                     </div>
@@ -291,7 +296,7 @@
                             </h3>
                             <p class="text-xs text-gray-400">Ajusta cuántos Points cuesta cada paquete de diamantes y ponlo Limitado si ya muchos lo canjearon.</p>
                         </div>
-                        <button onclick="loadDiamondPointsConfigForAdmin()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all">
+                        <button type="button" onclick="loadDiamondPointsConfigForAdmin()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all cursor-pointer">
                             <i class="fa-solid fa-rotate mr-1"></i> Actualizar
                         </button>
                     </div>
@@ -319,7 +324,7 @@
                                     <input type="number" min="1" id="diamond-max-110" placeholder="Ej. 10" disabled class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-white font-mono disabled:opacity-40">
                                 </div>
                                 <div class="flex items-end">
-                                    <button type="button" onclick="saveDiamondPackageConfig('110', '110 Diamantes')" class="w-full py-2 px-3 rounded-xl bg-cyber-neonCyan text-black font-bold uppercase hover:opacity-90">
+                                    <button type="button" onclick="saveDiamondPackageConfig('110', '110 Diamantes')" class="w-full py-2 px-3 rounded-xl bg-cyber-neonCyan text-black font-bold uppercase hover:opacity-90 cursor-pointer">
                                         Guardar
                                     </button>
                                 </div>
@@ -348,7 +353,7 @@
                                     <input type="number" min="1" id="diamond-max-341" placeholder="Ej. 5" disabled class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-white font-mono disabled:opacity-40">
                                 </div>
                                 <div class="flex items-end">
-                                    <button type="button" onclick="saveDiamondPackageConfig('341', '341 Diamantes')" class="w-full py-2 px-3 rounded-xl bg-cyber-neonCyan text-black font-bold uppercase hover:opacity-90">
+                                    <button type="button" onclick="saveDiamondPackageConfig('341', '341 Diamantes')" class="w-full py-2 px-3 rounded-xl bg-cyber-neonCyan text-black font-bold uppercase hover:opacity-90 cursor-pointer">
                                         Guardar
                                     </button>
                                 </div>
@@ -377,7 +382,7 @@
                                     <input type="number" min="1" id="diamond-max-572" placeholder="Ej. 3" disabled class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-white font-mono disabled:opacity-40">
                                 </div>
                                 <div class="flex items-end">
-                                    <button type="button" onclick="saveDiamondPackageConfig('572', '572 Diamantes')" class="w-full py-2 px-3 rounded-xl bg-cyber-neonCyan text-black font-bold uppercase hover:opacity-90">
+                                    <button type="button" onclick="saveDiamondPackageConfig('572', '572 Diamantes')" class="w-full py-2 px-3 rounded-xl bg-cyber-neonCyan text-black font-bold uppercase hover:opacity-90 cursor-pointer">
                                         Guardar
                                     </button>
                                 </div>
@@ -585,7 +590,7 @@
                         </div>
 
                         <div class="sm:col-span-2 lg:col-span-4 pt-2">
-                            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyber-neonCyan to-blue-600 text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyber-neonCyan to-blue-600 text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2 cursor-pointer">
                                 <i class="fa-solid fa-user-plus"></i>
                                 <span>Registrar Moderador</span>
                             </button>
@@ -629,7 +634,7 @@
                             <h2 class="font-orbitron font-bold text-xl text-white">Solicitudes de Billetera (Depósitos y Retiros)</h2>
                             <p class="text-xs text-gray-400">Aprueba o rechaza las transferencias bancarias de tus clientes.</p>
                         </div>
-                        <button onclick="loadAdminWalletRequests()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all">
+                        <button type="button" onclick="loadAdminWalletRequests()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all cursor-pointer">
                             <i class="fa-solid fa-rotate mr-1"></i> Actualizar
                         </button>
                     </div>
@@ -660,7 +665,7 @@
                         </div>
                     </div>
                     <div class="flex justify-end pt-2">
-                        <button onclick="addManualBalanceToUser()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all">
+                        <button type="button" onclick="addManualBalanceToUser()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all cursor-pointer">
                             <i class="fa-solid fa-wallet mr-1"></i> Acreditar Saldo al Usuario
                         </button>
                     </div>
@@ -695,7 +700,7 @@
                             <input type="number" step="0.01" id="adminCheckAmount" placeholder="Ej. 25.00" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-cyber-neonGreen text-sm font-bold font-orbitron focus:outline-none focus:border-cyber-neonPink">
                         </div>
                         <div class="sm:col-span-3 pt-2">
-                            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyber-neonPink to-purple-600 text-white font-bold text-xs uppercase tracking-wider shadow-neon-pink hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyber-neonPink to-purple-600 text-white font-bold text-xs uppercase tracking-wider shadow-neon-pink hover:opacity-90 transition-all flex items-center justify-center space-x-2 cursor-pointer">
                                 <i class="fa-solid fa-plus-circle"></i>
                                 <span>Registrar Cheque en el Sistema</span>
                             </button>
@@ -705,7 +710,7 @@
                     <div class="space-y-3 pt-4 border-t border-cyber-border">
                         <h4 class="font-orbitron font-bold text-sm text-white flex items-center space-x-2">
                             <i class="fa-solid fa-list-check text-cyber-neonCyan"></i>
-                            <span>Lista de Cheques Vigentes en Firestore</span>
+                            <span>Lista de Cheques Vigentes</span>
                         </h4>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs text-gray-300 border-collapse">
@@ -798,7 +803,7 @@
                             </div>
 
                             <div class="flex items-end">
-                                <button onclick="addOrUpdateTopBuyer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-xs uppercase tracking-wider shadow-lg hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                                <button type="button" onclick="addOrUpdateTopBuyer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-xs uppercase tracking-wider shadow-lg hover:opacity-90 transition-all flex items-center justify-center space-x-2 cursor-pointer">
                                     <i class="fa-solid fa-user-plus"></i>
                                     <span>Guardar VIP</span>
                                 </button>
@@ -868,7 +873,7 @@
                     </div>
 
                     <div class="flex justify-end pt-2">
-                        <button onclick="registerPlayerInDB()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                        <button type="button" onclick="registerPlayerInDB()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2 cursor-pointer">
                             <i class="fa-solid fa-user-plus"></i>
                             <span>Guardar Jugador</span>
                         </button>
@@ -889,7 +894,7 @@
 
                     <div class="flex flex-col sm:flex-row items-center gap-3">
                         <input type="email" id="search-user-email" placeholder="Ej. cliente@gmail.com" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan">
-                        <button onclick="verifyUserByEmail()" id="btn-verify-user" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                        <button type="button" onclick="verifyUserByEmail()" id="btn-verify-user" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-all flex items-center justify-center space-x-2 cursor-pointer">
                             <i class="fa-solid fa-magnifying-glass"></i>
                             <span>Verificar</span>
                         </button>
@@ -971,7 +976,7 @@
                     </div>
 
                     <div class="flex justify-end pt-2">
-                        <button onclick="sendSystemNotification()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-cyber-neonCyan to-blue-600 text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                        <button type="button" onclick="sendSystemNotification()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-cyber-neonCyan to-blue-600 text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2 cursor-pointer">
                             <i class="fa-solid fa-paper-plane"></i>
                             <span>Emitir Mensaje</span>
                         </button>
@@ -1005,7 +1010,7 @@
 
                         <div class="flex items-center space-x-2 pt-1">
                             <input type="text" id="admin-chat-input" placeholder="Escribe tu respuesta como ADMIN..." class="flex-grow bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonPink" onkeypress="handleAdminChatKey(event)">
-                            <button onclick="sendAdminReply()" class="px-5 py-3 rounded-xl bg-cyber-neonPink text-white font-bold text-xs uppercase hover:opacity-90 transition-all shadow-neon-pink">
+                            <button type="button" onclick="sendAdminReply()" class="px-5 py-3 rounded-xl bg-cyber-neonPink text-white font-bold text-xs uppercase hover:opacity-90 transition-all shadow-neon-pink cursor-pointer">
                                 <i class="fa-solid fa-paper-plane"></i>
                             </button>
                         </div>
@@ -1033,11 +1038,11 @@
                         </div>
 
                         <div class="grid grid-cols-2 gap-3 pt-1">
-                            <button onclick="toggleWebsitePower(false)" class="py-3 rounded-xl bg-red-600/20 border border-red-500 text-red-400 font-bold text-xs uppercase tracking-wider hover:bg-red-600 hover:text-white transition-all shadow-[0_0_15px_rgba(255,0,0,0.2)] flex items-center justify-center space-x-2 cursor-pointer">
+                            <button type="button" onclick="toggleWebsitePower(false)" class="py-3 rounded-xl bg-red-600/20 border border-red-500 text-red-400 font-bold text-xs uppercase tracking-wider hover:bg-red-600 hover:text-white transition-all shadow-[0_0_15px_rgba(255,0,0,0.2)] flex items-center justify-center space-x-2 cursor-pointer">
                                 <i class="fa-solid fa-ban"></i>
                                 <span>Apagar Web</span>
                             </button>
-                            <button onclick="toggleWebsitePower(true)" class="py-3 rounded-xl bg-green-600/20 border border-green-500 text-green-400 font-bold text-xs uppercase tracking-wider hover:bg-green-600 hover:text-white transition-all shadow-[0_0_15px_rgba(0,255,0,0.2)] flex items-center justify-center space-x-2 cursor-pointer">
+                            <button type="button" onclick="toggleWebsitePower(true)" class="py-3 rounded-xl bg-green-600/20 border border-green-500 text-green-400 font-bold text-xs uppercase tracking-wider hover:bg-green-600 hover:text-white transition-all shadow-[0_0_15px_rgba(0,255,0,0.2)] flex items-center justify-center space-x-2 cursor-pointer">
                                 <i class="fa-solid fa-power-off"></i>
                                 <span>Encender Web</span>
                             </button>
@@ -1054,7 +1059,7 @@
                             <h2 class="font-orbitron font-bold text-xl text-white">Control de Pantalla de Carga y Órdenes Activas</h2>
                             <p class="text-xs text-gray-400">Lista de usuarios que tienen el loading activo en su pantalla.</p>
                         </div>
-                        <button onclick="loadAdminActiveLoadingUsers()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all">
+                        <button type="button" onclick="loadAdminActiveLoadingUsers()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all cursor-pointer">
                             <i class="fa-solid fa-rotate mr-1"></i> Actualizar Lista
                         </button>
                     </div>
@@ -1103,7 +1108,7 @@
         <div class="bg-cyber-card border border-cyber-border w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between border-b border-cyber-border pb-3">
                 <h3 class="font-orbitron font-bold text-white text-base">Agregar Nuevo Producto</h3>
-                <button onclick="closeAddProductModal()" class="text-gray-400 hover:text-white text-sm"><i class="fa-solid fa-xmark"></i></button>
+                <button type="button" onclick="closeAddProductModal()" class="text-gray-400 hover:text-white text-sm cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="space-y-3 text-xs">
@@ -1130,8 +1135,8 @@
             </div>
 
             <div class="flex justify-end space-x-2 pt-2">
-                <button onclick="closeAddProductModal()" class="px-4 py-2.5 rounded-xl bg-cyber-dark border border-cyber-border text-gray-300 font-bold text-xs">Cancelar</button>
-                <button onclick="submitNewProductModal()" class="px-5 py-2.5 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase shadow-neon-cyan">Guardar Producto</button>
+                <button type="button" onclick="closeAddProductModal()" class="px-4 py-2.5 rounded-xl bg-cyber-dark border border-cyber-border text-gray-300 font-bold text-xs cursor-pointer">Cancelar</button>
+                <button type="button" onclick="submitNewProductModal()" class="px-5 py-2.5 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase shadow-neon-cyan cursor-pointer">Guardar Producto</button>
             </div>
         </div>
     </div>
@@ -1241,7 +1246,6 @@
             let warnings = 0;
             let errors = 0;
 
-            // 1. Verificar pestañas y select de secciones
             let validTabs = 0;
             VERIFICATION_TAB_KEYS.forEach(key => {
                 const el = document.getElementById(`tab-content-${key}`);
@@ -1261,7 +1265,6 @@
             const tabsStat = document.getElementById('verify-stat-tabs');
             if (tabsStat) tabsStat.textContent = `${validTabs} / ${VERIFICATION_TAB_KEYS.length}`;
 
-            // 2. Verificar formularios
             const forms = Array.from(document.querySelectorAll('form'));
             const formsWithIds = forms.filter(f => Boolean(f.id));
             logs.push({
@@ -1271,7 +1274,6 @@
             const formsStat = document.getElementById('verify-stat-forms');
             if (formsStat) formsStat.textContent = `${formsWithIds.length} / ${forms.length}`;
 
-            // 3. Verificar motor OCR (Tesseract.js)
             const ocrReady = typeof window.Tesseract !== 'undefined';
             if (!ocrReady) warnings += 1;
             logs.push({
@@ -1284,7 +1286,6 @@
                 ocrStat.className = `font-orbitron font-bold ${ocrReady ? 'text-cyber-neonGreen' : 'text-amber-400'}`;
             }
 
-            // 4. Verificar funciones esperadas de admin.js
             const expectedGlobals = [
                 'loginWithGoogleAdmin', 'logoutAdmin', 'loadAdminOrders',
                 'loadCatalogPricesForAdmin', 'savePointsRewardConfig',
@@ -1308,12 +1309,11 @@
                 });
             }
 
-            // 5. Probar conectividad HTTP / backend si el puerto responde en el origen actual
             const host = window.location.hostname || 'localhost';
             const protocol = window.location.protocol && window.location.protocol.startsWith('http')
                 ? window.location.protocol
                 : 'http:';
-            const probeUrl = `${protocol}//${host}:${port}/app.php`;
+            const probeUrl = `${protocol}//${host}:${port}/zenith/app.php`;
             try {
                 const controller = new AbortController();
                 const timeoutId = setTimeout(() => controller.abort(), 1500);
@@ -1361,6 +1361,6 @@
         });
     </script>
 
-    <script type="module" src="admin.js"></script>
+    <script src="admin.js"></script>
 </body>
 </html>

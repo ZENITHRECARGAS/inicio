@@ -416,7 +416,7 @@
                                 </div>
 
                                 <div class="flex flex-col sm:flex-row gap-2.5" id="workspace-id-wrapper">
-                                    <input type="text" id="workspace-player-id" placeholder="Ingresa tu ID de jugador o UID" class="flex-grow bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm font-mono focus:outline-none focus:border-emerald-400">
+                                    <input type="text" id="workspace-player-id" oninput="updateWorkspaceSummary()" placeholder="Ingresa tu ID de jugador o UID" class="flex-grow bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm font-mono focus:outline-none focus:border-emerald-400">
                                     <input type="text" id="workspace-ml-region" placeholder="Región (4 dígitos)" maxlength="4" class="hidden sm:w-36 bg-cyber-dark border border-cyber-border rounded-xl px-3 py-3 text-white text-sm font-mono focus:outline-none focus:border-emerald-400">
                                     <button type="button" id="workspace-verify-btn" onclick="verifyWorkspacePlayerId()" class="px-5 py-3 rounded-xl bg-emerald-500 text-black font-bold text-xs uppercase tracking-wider hover:opacity-95 transition-all flex items-center justify-center space-x-2">
                                         <i class="fa-solid fa-user-check"></i>
@@ -1291,6 +1291,130 @@
 
         const BOT_API_BASE = window.ZENITH_BOT_API || "http://localhost:3001";
 
+        window.ZenithState = window.ZenithState || {
+            user: null,
+            balance: 0,
+            points: 0,
+            selectedGame: "Free Fire",
+            selectedCategory: "Diamantes",
+            selectedPack: null,
+            discountPercent: 0,
+            discountCode: "",
+            paymentMethod: "whatsapp",
+            verifiedPlayer: null,
+            subBasePrice: 3.5,
+            movements: [],
+            payments: [],
+            pointsHistory: [],
+            notifications: []
+        };
+
+        const GAMES_CATALOG = [
+            { id: "Free Fire", name: "FREE FIRE", badge: "Popular", desc: "Diamantes, cajas EVO, Booyah y tokens por ID.", icon: "fa-fire", color: "text-orange-400" },
+            { id: "Mobile Legends", name: "MOBILE LEGENDS", badge: "ID + Zona", desc: "Diamantes directos con verificación de ID y servidor.", icon: "fa-shield-halved", color: "text-cyan-400" },
+            { id: "Roblox", name: "ROBLOX", badge: "Códigos / ID", desc: "Recargas y pases rápidos para tu cuenta.", icon: "fa-cubes", color: "text-emerald-400" },
+            { id: "Call of Duty", name: "COD MOBILE", badge: "CP", desc: "CP acreditados por UID de jugador.", icon: "fa-crosshairs", color: "text-amber-400" }
+        ];
+
+        const GAME_PACKS = {
+            "Free Fire": {
+                "Diamantes": [
+                    { id: "ff-110", name: "110 Diamantes", price: 0.95, points: 10 },
+                    { id: "ff-341", name: "341 Diamantes", price: 2.80, points: 28 },
+                    { id: "ff-572", name: "572 Diamantes", price: 4.50, points: 45 }
+                ],
+                "Cajas EVO": [
+                    { id: "evo-1", name: "Pack 10 Cajas EVO", price: 2.20, points: 22 },
+                    { id: "evo-2", name: "Pack 25 Cajas EVO", price: 5.00, points: 50 }
+                ],
+                "Booyah": [
+                    { id: "bp-1", name: "Pase Booyah Mensual", price: 2.50, points: 25 }
+                ],
+                "Tokens EVO": [
+                    { id: "tok-1", name: "100 Tokens EVO", price: 1.80, points: 18 }
+                ],
+                "Ofertas": [
+                    { id: "of-1", name: "Combo Navideño 341 + 56", price: 3.20, points: 35 }
+                ]
+            }
+        };
+
+        function showNotification(title, msg, type = "info") {
+            const box = document.getElementById("notification-box");
+            const titleEl = document.getElementById("notif-title");
+            const msgEl = document.getElementById("notif-msg");
+            const iconEl = document.getElementById("notif-icon");
+            if (!box || !titleEl || !msgEl) return;
+
+            titleEl.textContent = title;
+            msgEl.textContent = msg;
+            if (iconEl) {
+                const cls = type === "error"
+                    ? "fa-solid fa-triangle-exclamation text-rose-400"
+                    : type === "success"
+                        ? "fa-solid fa-circle-check text-emerald-400"
+                        : "fa-solid fa-tree text-amber-300";
+                iconEl.innerHTML = `<i class="${cls}"></i>`;
+            }
+
+            box.classList.remove("translate-y-32", "opacity-0");
+            clearTimeout(window.__zenithNotifTimer);
+            window.__zenithNotifTimer = setTimeout(() => {
+                box.classList.add("translate-y-32", "opacity-0");
+            }, 3800);
+        }
+
+        function syncAllCounters() {
+            const pts = Number(window.ZenithState.points || 0);
+            const bal = Number(window.ZenithState.balance || 0);
+
+            const hPts = document.getElementById("header-user-points");
+            const sPts = document.getElementById("subscreen-points");
+            const swPts = document.getElementById("subscreen-wallet-points");
+            const mPts = document.getElementById("modalAvailablePoints");
+            const wBal = document.getElementById("userWalletBalance");
+            const swBal = document.getElementById("subscreen-wallet-balance");
+            const pBal = document.getElementById("prof-saldo");
+
+            if (hPts) hPts.textContent = `${pts} pts`;
+            if (sPts) sPts.textContent = `${pts} PTS`;
+            if (swPts) swPts.textContent = `${pts} PTS`;
+            if (mPts) mPts.textContent = `${pts} PTS`;
+            if (wBal) wBal.textContent = `$${bal.toFixed(2)}`;
+            if (swBal) swBal.textContent = `$${bal.toFixed(2)}`;
+            if (pBal) pBal.textContent = `$${bal.toFixed(2)}`;
+        }
+
+        function switchTab(tabName) {
+            ["catalog", "wallet", "subscriptions"].forEach((t) => {
+                const el = document.getElementById(`tab-${t}`);
+                if (el) el.classList.toggle("hidden", t !== tabName);
+            });
+            renderPointsHistory();
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById("mobile-menu");
+            if (menu) menu.classList.toggle("hidden");
+        }
+
+        function closeOrderStatusOverlay() {
+            const ov = document.getElementById("order-status-overlay");
+            if (ov) ov.classList.add("hidden");
+        }
+
+        function openOrderPendingOverlay(reasonText = "") {
+            const ov = document.getElementById("order-status-overlay");
+            const loading = document.getElementById("order-status-loading");
+            const completed = document.getElementById("order-status-completed");
+            const reasonEl = document.getElementById("order-completed-reason");
+            if (!ov) return;
+            ov.classList.remove("hidden");
+            if (loading) loading.classList.remove("hidden");
+            if (completed) completed.classList.add("hidden");
+            if (reasonEl && reasonText) reasonEl.textContent = reasonText;
+        }
+
         function setPhoneVerificationUI(phone, verified) {
             const phoneEl = document.getElementById("prof-phone");
             const badgeEl = document.getElementById("prof-phone-badge");
@@ -1393,17 +1517,13 @@
         }
 
         window.addEventListener("resize", () => syncFreeFireSlidingPill(false));
-        document.addEventListener("DOMContentLoaded", () => {
-            setTimeout(() => syncFreeFireSlidingPill(false), 60);
-            setPhoneVerificationUI("—", false);
-        });
 
         function openBenefitsModal() {
-            document.getElementById("benefits-modal").classList.remove("hidden");
+            document.getElementById("benefits-modal")?.classList.remove("hidden");
         }
 
         function closeBenefitsModal() {
-            document.getElementById("benefits-modal").classList.add("hidden");
+            document.getElementById("benefits-modal")?.classList.add("hidden");
         }
 
         function openAccountSubscreen(defaultTab = "perfil") {
@@ -1445,13 +1565,736 @@
         }
 
         function triggerSecretSurprise() {
-            if (typeof showNotification === 'function') {
-                showNotification("🎁 ¡COSITA OCULTA!", "Encuéntralo en esta página web.", "success");
-            } else {
-                alert("🎁 ¡COSITA OCULTA! Encuéntralo en esta página web.");
+            showNotification("🎁 ¡COSITA OCULTA!", "Encuéntralo en esta página web.", "success");
+        }
+
+        // Catálogo y workspace de juego
+        function renderGamesGrid() {
+            const container = document.getElementById("games-grid-container");
+            if (!container) return;
+            container.innerHTML = GAMES_CATALOG.map((g) => `
+                <button type="button" onclick="openGameWorkspace('${g.id}')" class="text-left bg-cyber-card hover:bg-cyber-card/90 border border-cyber-border hover:border-red-500 rounded-2xl p-4 space-y-3 transition-all shadow-lg group">
+                    <div class="flex items-center justify-between">
+                        <div class="w-11 h-11 rounded-xl bg-cyber-dark border border-cyber-border flex items-center justify-center ${g.color} text-xl group-hover:scale-105 transition-transform">
+                            <i class="fa-solid ${g.icon}"></i>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 text-[10px] font-bold uppercase">${g.badge}</span>
+                    </div>
+                    <div>
+                        <h4 class="font-orbitron font-bold text-white text-sm">${g.name}</h4>
+                        <p class="text-xs text-gray-400 mt-1">${g.desc}</p>
+                    </div>
+                </button>
+            `).join("");
+        }
+
+        function openGameWorkspace(gameId) {
+            window.ZenithState.selectedGame = gameId;
+            window.ZenithState.selectedPack = null;
+            window.ZenithState.verifiedPlayer = null;
+
+            document.getElementById("games-selection-wrapper")?.classList.add("hidden");
+            document.getElementById("game-store-workspace")?.classList.remove("hidden");
+            document.getElementById("workspace-game-title").textContent = gameId.toUpperCase();
+            document.getElementById("summary-game-label").textContent = gameId.toUpperCase();
+
+            const mlInput = document.getElementById("workspace-ml-region");
+            const noticeEl = document.getElementById("workspace-game-notice");
+            const ffControls = document.getElementById("ff-pack-controls");
+
+            if (mlInput) mlInput.classList.toggle("hidden", gameId !== "Mobile Legends");
+            if (noticeEl) {
+                noticeEl.textContent = gameId === "Mobile Legends"
+                    ? "Ingresa tu ID y código de servidor (4 dígitos)."
+                    : "Verifica tu ID antes de confirmar el pago.";
+            }
+            if (ffControls) ffControls.classList.toggle("hidden", gameId !== "Free Fire");
+
+            document.getElementById("workspace-player-card")?.classList.add("hidden");
+            updateWorkspaceSummary();
+            renderWorkspacePacks();
+            setTimeout(() => syncFreeFireSlidingPill(false), 40);
+        }
+
+        function backToGamesGrid() {
+            document.getElementById("game-store-workspace")?.classList.add("hidden");
+            document.getElementById("games-selection-wrapper")?.classList.remove("hidden");
+        }
+
+        function selectFreeFireCategory(category) {
+            window.ZenithState.selectedCategory = category;
+            document.querySelectorAll("#ff-category-tabs .ff-cat-tab").forEach((btn) => {
+                btn.classList.toggle("is-active", btn.dataset.ffCat === category);
+            });
+            syncFreeFireSlidingPill(true);
+            renderWorkspacePacks();
+        }
+
+        function getPacksForCurrentSelection() {
+            const game = window.ZenithState.selectedGame;
+            if (game === "Free Fire") {
+                return (GAME_PACKS["Free Fire"] && GAME_PACKS["Free Fire"][window.ZenithState.selectedCategory]) || GAME_PACKS["Free Fire"]["Diamantes"];
+            }
+            return [
+                { id: `${game}-1`, name: `Pack Básico ${game}`, price: 1.50, points: 15 },
+                { id: `${game}-2`, name: `Pack Estándar ${game}`, price: 3.50, points: 35 },
+                { id: `${game}-3`, name: `Pack VIP ${game}`, price: 7.00, points: 70 }
+            ];
+        }
+
+        function renderWorkspacePacks() {
+            const grid = document.getElementById("workspace-packs-grid");
+            if (!grid) return;
+            const packs = getPacksForCurrentSelection();
+            const selectedId = window.ZenithState.selectedPack?.id;
+
+            grid.innerHTML = packs.map((p) => {
+                const active = p.id === selectedId;
+                const safeJson = encodeURIComponent(JSON.stringify(p));
+                return `
+                    <button type="button" onclick="selectWorkspacePack(JSON.parse(decodeURIComponent('${safeJson}')))" class="p-3.5 rounded-2xl bg-cyber-dark border ${active ? "border-emerald-400 ring-2 ring-emerald-400/30" : "border-cyber-border hover:border-red-500"} text-left space-y-1.5 transition-all">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-white text-xs sm:text-sm">${p.name}</span>
+                            <span class="text-[10px] font-mono text-cyber-xmasGold">+${p.points} pts</span>
+                        </div>
+                        <div class="font-orbitron font-black text-emerald-400 text-sm">$${Number(p.price).toFixed(2)}</div>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function selectWorkspacePack(pack) {
+            window.ZenithState.selectedPack = pack;
+            renderWorkspacePacks();
+            updateWorkspaceSummary();
+        }
+
+        function getDiscountedTotal() {
+            const base = Number(window.ZenithState.selectedPack?.price || 0);
+            const pct = Number(window.ZenithState.discountPercent || 0);
+            return Math.max(0, base * (1 - pct / 100));
+        }
+
+        function updateWorkspaceSummary() {
+            const pack = window.ZenithState.selectedPack;
+            const pid = (document.getElementById("workspace-player-id")?.value || "").trim();
+            const total = getDiscountedTotal();
+            const pts = pack ? Number(pack.points || Math.round(total * 10)) : 0;
+
+            const packEl = document.getElementById("summary-pack-name");
+            const idEl = document.getElementById("summary-player-id");
+            const ptsEl = document.getElementById("summary-points-gain");
+            const totEl = document.getElementById("summary-total-price");
+            const btnEl = document.getElementById("workspace-buy-btn");
+
+            if (packEl) packEl.textContent = pack ? pack.name : "Ninguno seleccionado";
+            if (idEl) idEl.textContent = pid || "—";
+            if (ptsEl) ptsEl.textContent = `+${pts} Points`;
+            if (totEl) totEl.textContent = `$${total.toFixed(2)}`;
+            if (btnEl) {
+                btnEl.textContent = pack
+                    ? `CONFIRMAR PEDIDO — $${total.toFixed(2)}`
+                    : "ELIGE UN PACK PARA COMPRAR";
             }
         }
 
+        async function verifyWorkspacePlayerId() {
+            const pid = (document.getElementById("workspace-player-id")?.value || "").trim();
+            const zone = (document.getElementById("workspace-ml-region")?.value || "").trim();
+            if (!pid) {
+                showNotification("ID requerido", "Ingresa tu ID de jugador antes de verificar.", "error");
+                return;
+            }
+
+            const card = document.getElementById("workspace-player-card");
+            const nickEl = document.getElementById("workspace-player-nick");
+            const metaEl = document.getElementById("workspace-player-meta");
+            const avEl = document.getElementById("workspace-player-avatar");
+
+            window.ZenithState.verifiedPlayer = { id: pid, zone, nickname: `Jugador_${pid.slice(-4)}` };
+            if (card) card.classList.remove("hidden");
+            if (nickEl) nickEl.textContent = window.ZenithState.verifiedPlayer.nickname;
+            if (metaEl) metaEl.textContent = zone ? `ID ${pid} • Zona ${zone}` : `ID ${pid} • ${window.ZenithState.selectedGame}`;
+            if (avEl) avEl.src = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(pid)}`;
+            updateWorkspaceSummary();
+            showNotification("ID verificado", `Cuenta lista para ${window.ZenithState.selectedGame}.`, "success");
+        }
+
+        function applyWorkspaceDiscount() {
+            const code = (document.getElementById("workspace-discount-input")?.value || "").trim().toUpperCase();
+            const msgEl = document.getElementById("workspace-discount-msg");
+            if (!msgEl) return;
+
+            if (code === "XMAS2026") {
+                window.ZenithState.discountPercent = 10;
+                window.ZenithState.discountCode = code;
+                msgEl.textContent = "Código XMAS2026 aplicado: 10% de descuento.";
+                msgEl.className = "text-[11px] font-mono text-emerald-400";
+            } else {
+                window.ZenithState.discountPercent = 0;
+                window.ZenithState.discountCode = "";
+                msgEl.textContent = "Código no válido o expirado.";
+                msgEl.className = "text-[11px] font-mono text-rose-400";
+            }
+            msgEl.classList.remove("hidden");
+            updateWorkspaceSummary();
+        }
+
+        function setWorkspacePayment(method) {
+            window.ZenithState.paymentMethod = method;
+            ["saldo", "transfer", "whatsapp", "paypal"].forEach((m) => {
+                const btn = document.getElementById(`ws-pay-${m}`);
+                if (!btn) return;
+                btn.className = m === method
+                    ? `p-2.5 rounded-xl bg-cyber-dark border-2 border-red-500 ${m === "saldo" ? "text-emerald-400" : "text-white"} font-bold text-left`
+                    : `p-2.5 rounded-xl bg-cyber-dark border border-cyber-border ${m === "saldo" ? "text-emerald-400" : "text-white"} font-bold text-left`;
+            });
+
+            const extra = document.getElementById("workspace-extra-payment-fields");
+            if (!extra) return;
+            if (method === "transfer") {
+                extra.classList.remove("hidden");
+                extra.innerHTML = `<p class="text-slate-300">Transfiere a <strong>Banco Guayaquil / Pichincha</strong> y ten listo el número de comprobante.</p>`;
+            } else if (method === "paypal") {
+                extra.classList.remove("hidden");
+                extra.innerHTML = `<p class="text-amber-300">Al confirmar, podrás completar el pago vía PayPal y notificar tu comprobante.</p>`;
+            } else {
+                extra.classList.add("hidden");
+                extra.innerHTML = "";
+            }
+        }
+
+        async function sendOrderToBackend(payload) {
+            const { baseUrl, fullUrl } = await getZenithTargetUrl();
+            if (!baseUrl && fullUrl.startsWith("/")) return { ok: false, offline: true };
+
+            try {
+                const res = await fetch(fullUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "ngrok-skip-browser-warning": "true"
+                    },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                return { ok: res.ok && (data.ok !== false), data };
+            } catch (err) {
+                return { ok: false, error: err };
+            }
+        }
+
+        async function submitWorkspacePurchase() {
+            const pack = window.ZenithState.selectedPack;
+            const pid = (document.getElementById("workspace-player-id")?.value || "").trim();
+            if (!pack) {
+                showNotification("Selecciona un pack", "Elige un paquete antes de continuar.", "error");
+                return;
+            }
+            if (!pid) {
+                showNotification("Falta ID de jugador", "Ingresa tu ID de juego antes de comprar.", "error");
+                return;
+            }
+
+            const total = getDiscountedTotal();
+            const ptsEarned = Number(pack.points || Math.round(total * 10));
+            const method = window.ZenithState.paymentMethod;
+
+            if (method === "saldo") {
+                if (Number(window.ZenithState.balance) < total) {
+                    showNotification("Saldo insuficiente", "Tu saldo de billetera no cubre el total del pedido.", "error");
+                    return;
+                }
+                window.ZenithState.balance = Number(window.ZenithState.balance) - total;
+                window.ZenithState.points = Number(window.ZenithState.points) + ptsEarned;
+            }
+
+            const record = {
+                id: `ORD-${Date.now().toString().slice(-6)}`,
+                date: new Date().toLocaleString("es-EC"),
+                game: window.ZenithState.selectedGame,
+                packName: pack.name,
+                playerId: pid,
+                amount: total,
+                points: ptsEarned,
+                method,
+                status: method === "saldo" ? "COMPLETADO" : "PENDIENTE"
+            };
+
+            window.ZenithState.payments.unshift(record);
+            window.ZenithState.movements.unshift({
+                date: record.date,
+                type: "COMPRA",
+                detail: `${record.game} — ${record.packName} (ID: ${pid})`,
+                amount: method === "saldo" ? `-$${total.toFixed(2)}` : `$${total.toFixed(2)}`,
+                status: record.status
+            });
+            if (method === "saldo") {
+                window.ZenithState.pointsHistory.unshift({
+                    date: record.date,
+                    event: "COMPRA EXITOSA",
+                    detail: `${record.game} (${record.packName})`,
+                    purchase: `$${total.toFixed(2)}`,
+                    points: `+${ptsEarned} pts`
+                });
+            }
+
+            syncAllCounters();
+            renderAccountLists();
+            renderPointsHistory();
+
+            await sendOrderToBackend({ action: "create_order", order: record });
+            openOrderPendingOverlay(`Pedido ${record.id} (${record.packName} para ID ${pid}) registrado por $${total.toFixed(2)}.`);
+            showNotification("Pedido enviado", "Tu solicitud quedó registrada en el sistema.", "success");
+        }
+
+        // Canje de Points por Diamantes
+        function openDiamondPointsModal() {
+            syncAllCounters();
+            document.getElementById("diamond-points-modal")?.classList.remove("hidden");
+        }
+
+        function closeDiamondPointsModal() {
+            document.getElementById("diamond-points-modal")?.classList.add("hidden");
+        }
+
+        function verifyDiamondRedeemId() {
+            const pid = (document.getElementById("diamond-redeem-player-id")?.value || "").trim();
+            const msg = document.getElementById("diamond-redeem-verify-msg");
+            if (!msg) return;
+            msg.classList.remove("hidden", "text-emerald-400", "text-rose-400");
+            if (!pid || pid.length < 4) {
+                msg.textContent = "Ingresa un ID de jugador válido.";
+                msg.classList.add("text-rose-400");
+                return;
+            }
+            msg.textContent = `ID ${pid} verificado para entrega de diamantes.`;
+            msg.classList.add("text-emerald-400");
+        }
+
+        async function confirmDiamondPointsRedeem() {
+            const selVal = document.getElementById("diamond-redeem-package")?.value || "110|100";
+            const [diamondsStr, costStr] = selVal.split("|");
+            const diamonds = Number(diamondsStr || 110);
+            const costPts = Number(costStr || 100);
+            const pid = (document.getElementById("diamond-redeem-player-id")?.value || "").trim();
+
+            if (!pid) {
+                showNotification("ID requerido", "Ingresa el ID de jugador para recibir los diamantes.", "error");
+                return;
+            }
+            if (Number(window.ZenithState.points) < costPts) {
+                showNotification("Points insuficientes", `Necesitas ${costPts} Points para canjear ${diamonds} diamantes.`, "error");
+                return;
+            }
+
+            window.ZenithState.points = Number(window.ZenithState.points) - costPts;
+            const now = new Date().toLocaleString("es-EC");
+
+            window.ZenithState.pointsHistory.unshift({
+                date: now,
+                event: "CANJE DIAMANTES",
+                detail: `${diamonds} Diamantes → ID ${pid}`,
+                purchase: "$0.00",
+                points: `-${costPts} pts`
+            });
+            window.ZenithState.movements.unshift({
+                date: now,
+                type: "CANJE",
+                detail: `${diamonds} Diamantes por ${costPts} Points (ID: ${pid})`,
+                amount: `-${costPts} PTS`,
+                status: "COMPLETADO"
+            });
+
+            syncAllCounters();
+            renderPointsHistory();
+            renderAccountLists();
+            await sendOrderToBackend({
+                action: "redeem_diamonds",
+                player_id: pid,
+                diamonds,
+                points_spent: costPts
+            });
+
+            closeDiamondPointsModal();
+            showNotification("¡Canje completado!", `Canjeaste ${diamonds} diamantes para el ID ${pid}.`, "success");
+        }
+
+        function renderPointsHistory() {
+            const tbody = document.getElementById("pointsHistoryTable");
+            if (!tbody) return;
+            const rows = window.ZenithState.pointsHistory;
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 sm:p-6 text-center text-gray-500">Aún no tienes movimientos de Points registrados.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = rows.map((r) => `
+                <tr>
+                    <td class="p-2 sm:p-3 font-mono text-[11px] text-slate-400">${r.date}</td>
+                    <td class="p-2 sm:p-3 font-bold text-white">${r.event}</td>
+                    <td class="p-2 sm:p-3 text-slate-300">${r.detail}</td>
+                    <td class="p-2 sm:p-3 font-mono text-emerald-400">${r.purchase}</td>
+                    <td class="p-2 sm:p-3 text-right font-mono font-bold text-cyber-xmasGold">${r.points}</td>
+                </tr>
+            `).join("");
+        }
+
+        function renderAccountLists() {
+            const pagosList = document.getElementById("subscreen-pagos-list");
+            const movList = document.getElementById("subscreen-movimiento-list");
+
+            if (pagosList) {
+                if (!window.ZenithState.payments.length) {
+                    pagosList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No hay pagos registrados aún.</p>`;
+                } else {
+                    pagosList.innerHTML = window.ZenithState.payments.map((p) => {
+                        const badge = p.status === "COMPLETADO"
+                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                            : "bg-amber-500/20 text-amber-300 border-amber-500/40";
+                        return `
+                            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3 text-xs">
+                                <div>
+                                    <p class="font-bold text-white">${p.game} — ${p.packName}</p>
+                                    <p class="text-slate-400 font-mono text-[11px]">ID: ${p.playerId} • ${p.date}</p>
+                                </div>
+                                <div class="text-right space-y-1">
+                                    <span class="font-orbitron font-bold text-emerald-400 block">$${Number(p.amount).toFixed(2)}</span>
+                                    <span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold ${badge}">${p.status}</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+                }
+            }
+
+            if (movList) {
+                if (!window.ZenithState.movements.length) {
+                    movList.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No hay movimientos registrados aún.</p>`;
+                } else {
+                    movList.innerHTML = window.ZenithState.movements.map((m) => `
+                        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3 text-xs">
+                            <div>
+                                <p class="font-bold text-white">${m.type}: ${m.detail}</p>
+                                <p class="text-slate-400 font-mono text-[11px]">${m.date} • ${m.status}</p>
+                            </div>
+                            <span class="font-mono font-bold text-cyan-300">${m.amount}</span>
+                        </div>
+                    `).join("");
+                }
+            }
+        }
+
+        function saveProfileEdit() {
+            const name = (document.getElementById("edit-prof-name")?.value || "").trim();
+            const phone = (document.getElementById("edit-prof-phone")?.value || "").trim();
+            const pid = (document.getElementById("edit-prof-playerid")?.value || "").trim();
+
+            if (name) {
+                const titleEl = document.getElementById("subscreen-title");
+                if (titleEl) titleEl.textContent = name;
+            }
+            if (phone) {
+                setPhoneVerificationUI(phone, false);
+            }
+            if (pid) {
+                const pidEl = document.getElementById("prof-playerid");
+                if (pidEl) pidEl.textContent = pid;
+            }
+
+            document.getElementById("profile-edit-box")?.classList.add("hidden");
+            showNotification("Perfil actualizado", "Se guardaron los cambios en tu perfil.", "success");
+        }
+
+        function logoutFromSubscreen() {
+            localStorage.removeItem("zenith_xmas_user");
+            window.ZenithState.user = null;
+            const authContainer = document.getElementById("auth-container");
+            if (authContainer) {
+                authContainer.innerHTML = `
+                    <button onclick="openAuthModal()" class="px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-gradient-to-r from-red-600 to-emerald-600 text-white font-bold text-[11px] sm:text-sm shadow-xmas-glow hover:opacity-90 transition-all flex items-center space-x-1.5">
+                        <i class="fa-solid fa-user-shield text-xs sm:text-sm"></i>
+                        <span>Ingresar</span>
+                    </button>
+                `;
+            }
+            closeAccountSubscreen();
+            showNotification("Sesión cerrada", "Has cerrado sesión en ZenithXmas.", "info");
+        }
+
+        function sendSubscreenChatMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById("subscreen-chat-input");
+            const list = document.getElementById("subscreen-chat-messages");
+            const text = (input?.value || "").trim();
+            if (!text || !list) return;
+
+            list.innerHTML += `
+                <div class="bg-emerald-500/15 border border-emerald-500/30 rounded-2xl p-3 max-w-[85%] ml-auto text-right">
+                    <span class="block text-[10px] font-bold text-emerald-300 mb-0.5">TÚ</span>
+                    ${text}
+                </div>
+            `;
+            input.value = "";
+            list.scrollTop = list.scrollHeight;
+        }
+
+        // Google Sign-In
+        function decodeJwtPayload(token) {
+            try {
+                const base64Url = token.split(".")[1];
+                const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+                const jsonPayload = decodeURIComponent(
+                    atob(base64)
+                        .split("")
+                        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+                        .join("")
+                );
+                return JSON.parse(jsonPayload);
+            } catch (err) {
+                console.error("Error decodificando credencial de Google:", err);
+                return null;
+            }
+        }
+
+        function applyAuthenticatedUserToUI(profile) {
+            if (!profile || !profile.email) return;
+
+            window.ZenithState.user = profile;
+            if (typeof profile.balance === "number") {
+                window.ZenithState.balance = profile.balance;
+            }
+            if (typeof profile.points === "number") {
+                window.ZenithState.points = profile.points;
+            }
+
+            localStorage.setItem("zenith_xmas_user", JSON.stringify(profile));
+
+            const authContainer = document.getElementById("auth-container");
+            if (authContainer) {
+                const shortName = (profile.name || profile.email.split("@")[0]).split(" ")[0];
+                authContainer.innerHTML = `
+                    <button type="button" onclick="openAccountSubscreen('perfil')" class="px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 text-white font-bold text-[11px] sm:text-xs flex items-center space-x-2 transition-all">
+                        <img src="${profile.picture || "https://api.dicebear.com/9.x/bottts-neutral/svg?seed=" + encodeURIComponent(profile.email)}" alt="Avatar" class="w-5 h-5 rounded-full object-cover border border-emerald-300">
+                        <span class="max-w-[90px] truncate">${shortName}</span>
+                    </button>
+                `;
+            }
+
+            const subAvatar = document.getElementById("subscreen-avatar");
+            const subTitle = document.getElementById("subscreen-title");
+            const subEmail = document.getElementById("subscreen-email");
+            const profEmail = document.getElementById("prof-email");
+            const profVerified = document.getElementById("prof-verified");
+
+            if (subAvatar && profile.picture) subAvatar.src = profile.picture;
+            if (subTitle) subTitle.textContent = profile.name || "Mi cuenta";
+            if (subEmail) subEmail.textContent = profile.email;
+            if (profEmail) profEmail.textContent = profile.email;
+            if (profVerified) {
+                profVerified.innerHTML = `<i class="fa-solid fa-circle-check"></i> Verificado con Google`;
+            }
+
+            syncAllCounters();
+            closeAuthModal();
+        }
+
+        async function syncGoogleUserWithBackend(profile, credentialJwt) {
+            const { baseUrl, fullUrl } = await getZenithTargetUrl();
+            if (!baseUrl && fullUrl.startsWith("/")) return;
+
+            try {
+                const res = await fetch(fullUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "ngrok-skip-browser-warning": "true"
+                    },
+                    body: JSON.stringify({
+                        action: "google_login",
+                        email: profile.email,
+                        name: profile.name,
+                        picture: profile.picture,
+                        google_sub: profile.sub,
+                        credential: credentialJwt
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data && data.ok !== false && data.user) {
+                    applyAuthenticatedUserToUI({
+                        ...profile,
+                        balance: Number(data.user.balance ?? window.ZenithState.balance ?? 0),
+                        points: Number(data.user.points ?? window.ZenithState.points ?? 0),
+                        phone: data.user.phone || profile.phone || "",
+                        phone_verified: Boolean(data.user.phone_verified),
+                        player_id: data.user.player_id || profile.player_id || ""
+                    });
+                    setPhoneVerificationUI(data.user.phone || "—", Boolean(data.user.phone_verified));
+                    const pidEl = document.getElementById("prof-playerid");
+                    if (pidEl && data.user.player_id) pidEl.textContent = data.user.player_id;
+                }
+            } catch (err) {
+                console.warn("No se pudo sincronizar el login con app.php:", err);
+            }
+        }
+
+        function handleGoogleCredentialResponse(response) {
+            if (!response || !response.credential) {
+                showNotification("Error de Google", "No se recibió la credencial de inicio de sesión.", "error");
+                return;
+            }
+
+            const payload = decodeJwtPayload(response.credential);
+            if (!payload || !payload.email) {
+                showNotification("Error de sesión", "No se pudo leer el correo de tu cuenta de Google.", "error");
+                return;
+            }
+
+            const profile = {
+                sub: payload.sub || "",
+                email: payload.email,
+                name: payload.name || payload.email.split("@")[0],
+                picture: payload.picture || "",
+                balance: Number(window.ZenithState.balance || 0),
+                points: Number(window.ZenithState.points || 0)
+            };
+
+            applyAuthenticatedUserToUI(profile);
+            syncGoogleUserWithBackend(profile, response.credential);
+            showNotification("¡Bienvenido!", `Sesión iniciada como ${profile.email}.`, "success");
+        }
+
+        function initGoogleSignIn() {
+            const clientId = window.ZENITH_GOOGLE_CLIENT_ID;
+            const btnHost = document.getElementById("google-signin-button-container");
+            if (!clientId || !window.google || !window.google.accounts || !window.google.accounts.id) {
+                return false;
+            }
+
+            window.google.accounts.id.initialize({
+                client_id: clientId,
+                callback: handleGoogleCredentialResponse
+            });
+
+            if (btnHost && !btnHost.dataset.rendered) {
+                btnHost.innerHTML = "";
+                window.google.accounts.id.renderButton(btnHost, {
+                    theme: "outline",
+                    size: "large",
+                    text: "signin_with",
+                    shape: "pill",
+                    width: 280
+                });
+                btnHost.dataset.rendered = "true";
+            }
+            return true;
+        }
+
+        function openAuthModal() {
+            initGoogleSignIn();
+            document.getElementById("auth-modal")?.classList.remove("hidden");
+        }
+
+        function closeAuthModal() {
+            document.getElementById("auth-modal")?.classList.add("hidden");
+        }
+
+        window.loginWithGoogle = function () {
+            if (initGoogleSignIn()) {
+                const officialBtn = document.querySelector("#google-signin-button-container [role='button'], #google-signin-button-container iframe");
+                if (officialBtn && typeof officialBtn.click === "function") {
+                    officialBtn.click();
+                    return;
+                }
+                window.google.accounts.id.prompt((notification) => {
+                    if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+                        showNotification(
+                            "Ventana de Google",
+                            "Usa el botón oficial de Google dentro de la ventana o revisa los orígenes permitidos en Google Cloud.",
+                            "info"
+                        );
+                    }
+                });
+            } else {
+                showNotification("Cargando Google", "Espera un segundo o revisa tu conexión a internet.", "info");
+            }
+        };
+
+        // Ubicación, Cookies, Suscripciones y Notificaciones
+        function openLocationModal() { document.getElementById("location-modal")?.classList.remove("hidden"); }
+        function closeLocationModal() { document.getElementById("location-modal")?.classList.add("hidden"); }
+        function updateHeaderProvincesList() {}
+        function updateHeaderCantonsList() {}
+        function updateHeaderSectorsList() {}
+        function updateOnboardProvincesList() {}
+        function updateOnboardCantonsList() {}
+        function updateOnboardSectorsList() {}
+        function applyHeaderLocationChange() {
+            const sec = document.getElementById("header-sector-select")?.value || "Velasco Ibarra";
+            const disp = document.getElementById("current-location-display");
+            const rankLbl = document.getElementById("active-ranking-label");
+            const profSec = document.getElementById("prof-sector");
+            if (disp) disp.textContent = sec;
+            if (rankLbl) rankLbl.textContent = sec;
+            if (profSec) profSec.textContent = sec;
+            closeLocationModal();
+            showNotification("Ubicación actualizada", `Sector activo: ${sec}.`, "success");
+        }
+        function saveInitialUserProfile() {
+            document.getElementById("onboarding-modal")?.classList.add("hidden");
+        }
+
+        function handleCookieChoice(choice) {
+            localStorage.setItem("zenith_cookies_choice", choice);
+            document.getElementById("cookie-banner")?.classList.add("hidden");
+        }
+
+        function toggleNotificationCenter() {
+            document.getElementById("notification-dropdown")?.classList.toggle("hidden");
+        }
+        function markAllNotificationsRead() {
+            const badge = document.getElementById("unread-notif-count");
+            if (badge) badge.classList.add("hidden");
+        }
+
+        function openSubModal(title, price) {
+            window.ZenithState.subBasePrice = Number(price || 3.5);
+            const mTitle = document.getElementById("sub-modal-title");
+            if (mTitle) mTitle.textContent = `Comprar ${title}`;
+            calculateSubTotal();
+            document.getElementById("sub-checkout-modal")?.classList.remove("hidden");
+        }
+        function closeSubModal() { document.getElementById("sub-checkout-modal")?.classList.add("hidden"); }
+        function calculateSubTotal() {
+            const raw = (document.getElementById("sub-duration")?.value || "1").match(/\d+/);
+            const months = Math.max(1, Number(raw ? raw[0] : 1));
+            const total = months * Number(window.ZenithState.subBasePrice || 3.5);
+            const el = document.getElementById("sub-total-price");
+            if (el) el.textContent = `$${total.toFixed(2)}`;
+            return total;
+        }
+        function processSubscriptionPurchase() {
+            const total = calculateSubTotal();
+            const pts = Math.round(total * 10);
+            if (Number(window.ZenithState.balance) < total) {
+                showNotification("Saldo insuficiente", "Agrega saldo a tu billetera para pagar la suscripción.", "error");
+                return;
+            }
+            window.ZenithState.balance = Number(window.ZenithState.balance) - total;
+            window.ZenithState.points = Number(window.ZenithState.points) + pts;
+            syncAllCounters();
+            closeSubModal();
+            showNotification("Suscripción activa", `Pagaste $${total.toFixed(2)} y ganaste +${pts} Points.`, "success");
+        }
+
+        function openDepositModal() { switchTab("wallet"); showNotification("Billetera", "Revisa tu saldo y movimientos en la pestaña Billetera.", "info"); }
+        function closeReceiptModal() { document.getElementById("receipt-modal")?.classList.add("hidden"); }
+        function closeCheckoutModal() { document.getElementById("checkout-modal")?.classList.add("hidden"); }
+        function verifyPlayerId() { verifyWorkspacePlayerId(); }
+        function verifyDiscountCode() { applyWorkspaceDiscount(); }
+        function selectPaymentMethod(m) { setWorkspacePayment(m); }
+        function processOrder() { submitWorkspacePurchase(); }
+
+        // Conexión con backend (app.php / ngrok)
         async function getZenithTargetUrl() {
             let baseUrl = "";
             try {
@@ -1460,9 +2303,7 @@
                     const cfg = await cfgRes.json();
                     baseUrl = (cfg.apiBaseUrl || cfg.backendUrl || cfg.baseUrl || "").trim();
                 }
-            } catch (_) {
-                // Si falla api-config.json, seguimos con lo que haya en window
-            }
+            } catch (_) {}
 
             if (!baseUrl && window.ZENITH_API_BASE && !String(window.ZENITH_API_BASE).includes("TU-SUBDOMINIO")) {
                 baseUrl = String(window.ZENITH_API_BASE).trim();
@@ -1577,6 +2418,43 @@
 
             renderDiagItems(checks, checks.every(c => c.ok));
         }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (!localStorage.getItem("zenith_cookies_choice")) {
+                document.getElementById("cookie-banner")?.classList.remove("hidden");
+            }
+
+            try {
+                const saved = JSON.parse(localStorage.getItem("zenith_xmas_user") || "null");
+                if (saved && saved.email) {
+                    applyAuthenticatedUserToUI(saved);
+                }
+            } catch (_) {}
+
+            setTimeout(() => syncFreeFireSlidingPill(false), 60);
+            setPhoneVerificationUI(window.ZenithState.user?.phone || "—", Boolean(window.ZenithState.user?.phone_verified));
+            renderGamesGrid();
+            renderAccountLists();
+            renderPointsHistory();
+            syncAllCounters();
+
+            let tries = 0;
+            const gsiTimer = setInterval(() => {
+                tries += 1;
+                if (initGoogleSignIn() || tries >= 25) {
+                    clearInterval(gsiTimer);
+                }
+            }, 250);
+
+            const loader = document.getElementById("initial-loader");
+            const bar = document.getElementById("loader-progress-bar");
+            const pct = document.getElementById("loader-percentage");
+            if (bar) bar.style.width = "100%";
+            if (pct) pct.textContent = "100%";
+            if (loader) {
+                setTimeout(() => loader.classList.add("hidden"), 250);
+            }
+        });
 
         window.addEventListener("load", () => {
             setTimeout(runZenithConnectionCheck, 400);

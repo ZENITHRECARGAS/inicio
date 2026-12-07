@@ -37,8 +37,6 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="screen-adapter.css">
-    <script src="screen-adapter.js"></script>
     <style>
         body {
             background-color: #b91c1c !important;
@@ -1260,7 +1258,7 @@
                 <a href="terminos.html" class="hover:text-red-400 transition-colors">Términos y Seguridad</a>
                 <a href="ruleta.html" class="hover:text-cyber-xmasGold transition-colors">Ruleta</a>
             </div>
-            <p>&copy; 2026 ZenithRecargas Ecuador (Edición Navideña). Operado con Firebase y Cloud Firestore.</p>
+            <p>&copy; 2026 ZenithRecargas Ecuador (Edición Navideña). Operado con base de datos local y sincronización en tiempo real.</p>
         </footer>
 
     </div>
@@ -1430,7 +1428,10 @@
         }
     </script>
 
+    <script>
+        window.ZENITH_USERS_ENDPOINT = "/zenith/app.php";
+    </script>
     <script src="app.js" type="module"></script>
-    <script src="account-bridge.js" type="module"></script>
 </body>
 </html>
+Súbelo a tu repositorio y recarga con `Ctrl + Shift + R` para comprobar que ya no salgan esos errores `404` en la consola[cite: 14, 20].

@@ -2,11 +2,11 @@ let API_BASE = String(
     window.ZENITH_API_BASE ||
     window.ZENITH_BOT_API ||
     localStorage.getItem("zenith_api_base_url") ||
-    "https://confused-trowel-owl.ngrok-free.dev"
+    "https://confused-trowel-owl.ngrok-free.dev" // <-- 1. Cambia aquí la URL base / túnel
 ).replace(/\/+$/, "");
 
-const API_KEY = window.ZENITH_API_KEY || "db_live_5b0b4c75d5273fc144ff0316d170479d82b5994e";
-const USERS_ENDPOINT = window.ZENITH_USERS_ENDPOINT || "/zenith/app.php";
+const API_KEY = window.ZENITH_API_KEY || "db_live_5b0b4c75d5273fc144ff0316d170479d82b5994e"; // <-- 2. Cambia aquí tu API Key (ej. zn_...)
+const USERS_ENDPOINT = window.ZENITH_USERS_ENDPOINT || "/zenith/app.php"; // <-- 3. Cambia aquí la ruta de app.php
 
 let apiSyncPromise = null;
 

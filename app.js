@@ -6,6 +6,7 @@ let API_BASE = String(
 ).replace(/\/+$/, "");
 
 const API_KEY = window.ZENITH_API_KEY || "db_live_5b0b4c75d5273fc144ff0316d170479d82b5994e";
+const USERS_ENDPOINT = window.ZENITH_USERS_ENDPOINT || "/users";
 
 let apiSyncPromise = null;
 
@@ -19,7 +20,6 @@ async function syncApiBaseUrl(force = false) {
     if (apiSyncPromise && !force) return apiSyncPromise;
 
     apiSyncPromise = (async () => {
-        // 1. Intento directo en tu laptop (solo si se abre en localhost / 127.0.0.1 por HTTP)
         if (isRunningLocallyInBrowser()) {
             try {
                 const controller = new AbortController();
@@ -45,7 +45,6 @@ async function syncApiBaseUrl(force = false) {
             } catch (_) {}
         }
 
-        // 2. Intento desde GitHub Pages u otro host (lee api-config.json sin caché)
         const configPaths = ["./api-config.json", "../api-config.json"];
         for (const path of configPaths) {
             try {
@@ -212,7 +211,7 @@ async function syncUserToBackend(userObj) {
     if (!userObj || !userObj.email) return;
     const cleanUsername = String(userObj.email).split("@")[0].replace(/[^a-zA-Z0-9._-]/g, "");
     try {
-        await apiRequest("/users", {
+        await apiRequest(USERS_ENDPOINT, {
             method: "POST",
             body: {
                 doc_id: userObj.uid || cleanUsername,
@@ -231,7 +230,7 @@ async function syncUserToBackend(userObj) {
             }
         });
     } catch (err) {
-        console.warn("No se pudo sincronizar usuario con el servidor de la laptop:", err?.message || err);
+        console.warn("No se pudo sincronizar usuario con el servidor:", err?.message || err);
     }
 }
 

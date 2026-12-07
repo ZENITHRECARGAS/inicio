@@ -1,0 +1,217 @@
+/* ==========================================
+   ZENITHRECARGAS - TIENDA PRINCIPAL (CSS)
+   ========================================== */
+
+/* Prevenir desbordamiento en dispositivos móviles */
+html, body {
+    max-width: 100vw;
+    overflow-x: hidden;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Fondo ciberpunk de la tienda */
+body {
+    background-color: #0a0b10;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+}
+
+.cyber-grid {
+    background-color: #0a0b10;
+    background-image: 
+        linear-gradient(to right, rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+
+/* Tipografías */
+.font-orbitron {
+    font-family: 'Orbitron', sans-serif;
+}
+
+/* Personalización de Scrollbars en modales y chats */
+::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0a0b10;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #121420;
+    border: 1px solid #2a2f4c;
+    border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #00f0ff;
+}
+
+/* Sombras y resplandores neón */
+.shadow-neon-cyan {
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+}
+
+.shadow-neon-purple {
+    box-shadow: 0 0 20px rgba(176, 0, 255, 0.3);
+}
+
+.shadow-neon-pink {
+    box-shadow: 0 0 20px rgba(255, 0, 127, 0.3);
+}
+
+/* Transiciones para las tarjetas de productos */
+.product-card {
+    transition: all 0.25s ease-in-out;
+}
+
+.product-card:hover {
+    transform: translateY(-2px);
+}
+
+/* Contenedores de tablas con desplazamiento touch horizontal */
+#walletHistoryTableContainer, .overflow-x-auto {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+}
+
+/* ==========================================
+   REGLAS DE ADAPTACIÓN PARA CELULARES ANDROID
+   ========================================== */
+@media (max-width: 640px) {
+    body {
+        font-size: 13px;
+    }
+
+    /* Prevenir que el header tape contenido en pantallas pequeñas */
+    header {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+
+    /* Modales adaptados al tamaño de pantalla móvil con scroll táctil */
+    #checkout-modal > div,
+    #deposit-modal > div,
+    #withdraw-modal > div,
+    #receipt-modal > div,
+    #check-modal > div,
+    #location-modal > div,
+    #onboarding-modal > div,
+    #sub-checkout-modal > div,
+    #order-status-overlay > div {
+        width: 95% !important;
+        max-height: 88vh !important;
+        margin: auto;
+        padding: 1.25rem !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Prevenir que las tablas desborden la pantalla horizontalmente */
+    table {
+        font-size: 11px;
+    }
+
+    /* Ajuste de entradas e inputs en Android */
+    input, select, button {
+        font-size: 14px !important; /* Previene el zoom automático de Chrome en Android al enfocar inputs */
+    }
+
+    /* Ajuste de notificaciones flotantes en móviles */
+    #notification-box {
+        left: 0.75rem !important;
+        right: 0.75rem !important;
+        bottom: 0.75rem !important;
+        max-width: 100% !important;
+    }
+}
+/* ==========================================
+   TEMA NAVIDEÑO - ZENITH RECARGAS
+   ========================================== */
+
+/* Fondo general de la plataforma con atmósfera invernal/navideña */
+body {
+    background-color: #0a1118 !important;
+    background-image: radial-gradient(circle at 50% 10%, #162a36 0%, #0a1118 70%) !important;
+    color: #f3f4f6;
+}
+
+/* Tarjetas con bordes sutiles en tono rojo y verde navideño */
+.bg-cyber-card {
+    background-color: #111c24 !important;
+    border-color: rgba(220, 38, 38, 0.3) !important; /* Toque rojo sutil */
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.bg-cyber-card:hover {
+    border-color: rgba(16, 185, 129, 0.5) !important; /* Toque verde al pasar el ratón */
+}
+
+/* Botones principales estilo Navidad (Rojo brillante con sombra festiva) */
+.btn-navidad-rojo {
+    background: linear-gradient(135deg, #e63946 0%, #b71c1c 100%);
+    color: #ffffff;
+    box-shadow: 0 0 15px rgba(230, 57, 70, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.btn-navidad-rojo:hover {
+    background: linear-gradient(135deg, #ff4d5a 0%, #c62828 100%);
+    box-shadow: 0 0 25px rgba(230, 57, 70, 0.7);
+}
+
+/* Acentos dorados para precios y destaques */
+.text-navidad-oro {
+    color: #ffd700 !important;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+}
+
+/* Insignias navideñas */
+.badge-navidad {
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #34d399;
+}
+body {
+    background-color: #b91c1c !important;
+    background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWAzbUYL6ordQFncLPHDYy4FS81pKZ0p74dgt2UXYGbA&s=10') !important;
+    background-repeat: repeat !important;
+    background-size: 350px auto !important; /* Ajusta el tamaño del patrón si lo deseas */
+}
+@keyframes fadeSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes packPulse {
+    0% { transform: scale(0.97); }
+    60% { transform: scale(1.02); }
+    100% { transform: scale(1); }
+}
+
+@keyframes payProcessingPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+    50% { box-shadow: 0 0 22px 4px rgba(239, 68, 68, 0.25); }
+}
+
+.anim-product-enter {
+    animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-pack-select {
+    animation: packPulse 0.24s ease-out;
+}
+
+.anim-paying {
+    animation: payProcessingPulse 1.1s infinite;
+}

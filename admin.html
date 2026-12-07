@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ZenithRecargas | Panel de Administración Seguro</title>
+    <!-- Tailwind CSS CDN Oficial -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            dark: '#0a0b10',
+                            card: '#121420',
+                            border: '#2a2f4c',
+                            neonCyan: '#00f0ff',
+                            neonPurple: '#b000ff',
+                            neonPink: '#ff007f',
+                            neonGreen: '#00ff66'
+                        }
+                    },
+                    boxShadow: {
+                        'neon-cyan': '0 0 15px rgba(0, 240, 255, 0.4)',
+                        'neon-pink': '0 0 15px rgba(255, 0, 127, 0.4)',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'></script>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body class="min-h-screen cyber-grid flex flex-col justify-between selection:bg-cyan-500 selection:text-black">
+
+    <!-- PANTALLA DE ACCESO CON GOOGLE PARA ADMIN -->
+    <div id="admin-login-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-cyber-dark/95 backdrop-blur-md p-4">
+        <div class="bg-cyber-card border border-cyber-border w-full max-w-md rounded-3xl p-8 space-y-6 shadow-2xl text-center">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-cyber-neonPink to-cyber-neonCyan p-0.5 flex items-center justify-center shadow-neon-cyan">
+                <div class="w-full h-full bg-cyber-dark rounded-[14px] flex items-center justify-center">
+                    <i class="fa-solid fa-user-shield text-cyber-neonCyan text-2xl"></i>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <h2 class="font-orbitron font-black text-2xl text-white">ACCESO <span class="text-cyber-neonCyan">ADMIN</span></h2>
+                <p class="text-xs text-gray-400">Inicia sesión con tu cuenta autorizada de Google para acceder al control del sistema.</p>
+            </div>
+
+            <button onclick="loginWithGoogleAdmin()" class="w-full py-4 rounded-xl bg-white text-gray-900 font-bold text-xs uppercase tracking-wider shadow-lg hover:bg-gray-100 transition-all flex items-center justify-center space-x-3 cursor-pointer">
+                <i class="fa-brands fa-google text-lg text-red-500"></i>
+                <span>Continuar con Google</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Contenido Principal del Panel -->
+    <div id="admin-main-content" class="hidden flex flex-col min-h-screen justify-between">
+        <!-- Header Admin -->
+        <header class="sticky top-0 z-40 backdrop-blur-md bg-cyber-dark/90 border-b border-cyber-border">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyber-neonPink to-cyber-neonCyan p-0.5 flex items-center justify-center shadow-neon-cyan">
+                        <div class="w-full h-full bg-cyber-dark rounded-[10px] flex items-center justify-center">
+                            <i class="fa-solid fa-user-gear text-cyber-neonPink text-xl"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <h1 class="font-orbitron font-black text-xl tracking-wider text-white">ZENITH<span class="text-cyber-neonPink">ADMIN</span></h1>
+                        <p class="text-[10px] text-gray-400 tracking-widest uppercase">Panel de Control &amp; Órdenes</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                    <a href="index.html" class="px-3 sm:px-4 py-2 rounded-xl bg-cyber-card border border-cyber-border text-gray-300 hover:text-white text-xs font-semibold transition-all flex items-center space-x-2">
+                        <i class="fa-solid fa-store"></i>
+                        <span class="hidden sm:inline">Ver Tienda</span>
+                    </a>
+                    <button onclick="logoutAdmin()" class="px-3 sm:px-4 py-2 rounded-xl bg-red-600/20 border border-red-500/40 text-red-400 hover:bg-red-600 hover:text-white text-xs font-semibold transition-all">
+                        <i class="fa-solid fa-power-off sm:hidden"></i>
+                        <span class="hidden sm:inline">Cerrar Sesión</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Container -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+            <!-- PUERTO DE VERIFICACIÓN DEL SISTEMA -->
+            <section id="admin-verification-port" class="bg-cyber-card border border-cyber-neonCyan/40 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-cyber-border pb-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-11 h-11 rounded-2xl bg-cyan-500/15 border border-cyber-neonCyan/40 text-cyber-neonCyan flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-plug-circle-check"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <h2 class="font-orbitron font-bold text-sm sm:text-base text-white uppercase tracking-wide">Puerto de Verificación del Sistema</h2>
+                                <span id="verify-port-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                    PORT :8080 · STANDBY
+                                </span>
+                            </div>
+                            <p class="text-xs text-gray-400">Diagnostica la integridad del DOM, pestañas, formularios, OCR, backend (<code class="text-cyber-neonCyan">app.php</code> / phpMyAdmin) y módulos <code class="text-cyber-neonCyan">admin.js</code>.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <div class="flex items-center space-x-1.5 bg-cyber-dark border border-cyber-border rounded-xl px-3 py-2">
+                            <label for="verify-port-number" class="text-[10px] font-mono text-gray-400 uppercase">Puerto:</label>
+                            <input type="number" id="verify-port-number" value="8080" min="1" max="65535" onchange="updateVerificationPortLabel(this.value)" class="w-16 bg-transparent text-cyber-neonCyan font-mono font-bold text-xs focus:outline-none">
+                        </div>
+                        <button type="button" onclick="runSystemVerificationPort()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyber-neonCyan to-blue-600 text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center space-x-1.5 cursor-pointer">
+                            <i class="fa-solid fa-stethoscope"></i>
+                            <span>Ejecutar Verificación</span>
+                        </button>
+                        <button type="button" onclick="toggleVerificationPortLog()" class="px-3 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-gray-300 hover:text-white text-xs font-semibold transition-all cursor-pointer">
+                            <i class="fa-solid fa-terminal mr-1"></i> Diagnóstico
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Indicadores Rápidos de Estado -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div class="bg-cyber-dark border border-cyber-border rounded-2xl p-3 flex items-center justify-between">
+                        <span class="text-gray-400">Secciones UI</span>
+                        <span id="verify-stat-tabs" class="font-orbitron font-bold text-cyber-neonCyan">14 / 14</span>
+                    </div>
+                    <div class="bg-cyber-dark border border-cyber-border rounded-2xl p-3 flex items-center justify-between">
+                        <span class="text-gray-400">Formularios</span>
+                        <span id="verify-stat-forms" class="font-orbitron font-bold text-cyber-neonGreen">0 / 0</span>
+                    </div>
+                    <div class="bg-cyber-dark border border-cyber-border rounded-2xl p-3 flex items-center justify-between">
+                        <span class="text-gray-400">Motor OCR</span>
+                        <span id="verify-stat-ocr" class="font-orbitron font-bold text-amber-400">CHECK</span>
+                    </div>
+                    <div class="bg-cyber-dark border border-cyber-border rounded-2xl p-3 flex items-center justify-between">
+                        <span class="text-gray-400">Salud General</span>
+                        <span id="verify-stat-health" class="font-orbitron font-bold text-white">PENDIENTE</span>
+                    </div>
+                </div>
+
+                <!-- Consola Detallada de Verificación -->
+                <div id="verify-port-console" class="bg-cyber-dark border border-cyber-border rounded-2xl p-4 space-y-2 max-h-64 overflow-y-auto font-mono text-xs">
+                    <div class="flex items-center justify-between text-[11px] text-gray-400 border-b border-cyber-border/60 pb-2">
+                        <span><i class="fa-solid fa-circle-nodes text-cyber-neonCyan mr-1"></i> Consola del Puerto de Verificación</span>
+                        <span id="verify-port-timestamp">--:--:--</span>
+                    </div>
+                    <div id="verify-port-log-list" class="space-y-1.5 text-gray-300">
+                        <p class="text-gray-400">Listo para comprobar pestañas, modales, controles y funciones en <code class="text-cyber-neonCyan">window</code>.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Stats Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div class="bg-cyber-card p-6 rounded-3xl border border-cyber-border space-y-2">
+                    <span class="text-xs text-gray-400 uppercase font-semibold">Órdenes Totales</span>
+                    <h3 id="stat-total-orders" class="font-orbitron font-black text-3xl text-white">0</h3>
+                </div>
+                <div class="bg-cyber-card p-6 rounded-3xl border border-cyber-border space-y-2">
+                    <span class="text-xs text-gray-400 uppercase font-semibold">Pendientes de Pago</span>
+                    <h3 id="stat-pending-orders" class="font-orbitron font-black text-3xl text-amber-400">0</h3>
+                </div>
+                <div class="bg-cyber-card p-6 rounded-3xl border border-cyber-border space-y-2">
+                    <span class="text-xs text-gray-400 uppercase font-semibold">Ingresos Estimados</span>
+                    <h3 id="stat-total-revenue" class="font-orbitron font-black text-3xl text-cyber-neonCyan">$0.00</h3>
+                </div>
+            </div>
+
+            <!-- BARRA DE NAVEGACIÓN POR PESTAÑAS E ICONOS -->
+            <div class="bg-cyber-card p-4 rounded-2xl border border-cyber-border mb-6">
+                <label for="admin-section-select" class="font-orbitron font-bold text-xs uppercase text-cyber-neonCyan mb-2 block">
+                    <i class="fa-solid fa-bars-staggered mr-1"></i> Apartado de Gestión
+                </label>
+                <div class="relative">
+                    <select id="admin-section-select" onchange="switchAdminTab(this.value)" class="w-full bg-cyber-dark border-2 border-cyber-neonCyan rounded-xl px-4 py-3 text-white font-orbitron font-bold text-xs sm:text-sm focus:outline-none cursor-pointer appearance-none">
+                        <option value="orders">🛒 Gestión de Órdenes</option>
+                        <option value="prices">🏷️ Precios y Catálogo</option>
+                        <option value="points">💎 Points y Canje Diamantes</option>
+                        <option value="discounts">🎟️ Códigos de Descuento</option>
+                        <option value="moderators">🛡️ Gestión de Moderadores</option>
+                        <option value="wallet">💰 Billeteras y Depósitos</option>
+                        <option value="checks">💵 Códigos de Cheques</option>
+                        <option value="top">🏆 Top VIP Territorial</option>
+                        <option value="players">🆔 Registrar ID de Jugador</option>
+                        <option value="users">👤 Consultar Usuarios</option>
+                        <option value="notifs">📢 Anuncios y Avisos</option>
+                        <option value="chat">💬 Chat de Soporte</option>
+                        <option value="system">⚙️ Sistema y Mantenimiento</option>
+                        <option value="overlay">🖥️ Control de Pantalla de Carga</option>
+                    </select>
+                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-cyber-neonCyan">
+                        <i class="fa-solid fa-chevron-down text-sm"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENEDORES DE SECCIONES -->
+
+            <!-- SECCIÓN 1: ÓRDENES -->
+            <div id="tab-content-orders" class="admin-tab-content space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-border space-y-6">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-cyber-border pb-6">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white">Gestión de Órdenes de Clientes</h2>
+                            <p class="text-xs text-gray-400">Revisa los comprobantes subidos y cambia el estado de las recargas con los botones de verificación.</p>
+                        </div>
+                        <button onclick="loadAdminOrders()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all">
+                            <i class="fa-solid fa-rotate mr-1"></i> Actualizar
+                        </button>
+                    </div>
+                    <div id="admin-orders-container" class="space-y-4">
+                        <div class="p-8 text-center text-gray-400 text-xs">Cargando órdenes...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 2: PRECIOS Y PAQUETES -->
+            <div id="tab-content-prices" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-border space-y-6">
+                    <div class="border-b border-cyber-border pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white">Gestión de Precios y Paquetes</h2>
+                            <p class="text-xs text-gray-400">Modifica precios, agrega nuevos paquetes o márcalos como agotados en tiempo real.</p>
+                        </div>
+                        <select id="admin-game-select" onchange="loadCatalogPricesForAdmin()" class="w-full sm:w-auto bg-cyber-dark border border-cyber-border rounded-xl px-4 py-2 text-white text-xs focus:outline-none focus:border-cyber-neonCyan font-bold">
+                            <option value="freefire">Free Fire</option>
+                            <option value="roblox">Roblox</option>
+                            <option value="mobilelegends">Mobile Legends</option>
+                            <option value="codm">Call of Duty Mobile</option>
+                            <option value="pubg">PUBG Mobile</option>
+                            <option value="subscriptions">Suscripciones (Streaming)</option>
+                        </select>
+                    </div>
+
+                    <div id="admin-prices-list" class="space-y-3 max-h-96 overflow-y-auto pr-2">
+                        <span class="text-xs text-gray-500">Cargando precios...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN NUEVA: POINTS, CANJE DE DIAMANTES Y PRODUCTOS CON POINTS -->
+            <div id="tab-content-points" class="admin-tab-content hidden space-y-6">
+                <!-- 1. REGLAS GENERALES DE POINTS POR COMPRA -->
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-neonCyan/40 space-y-6 shadow-2xl">
+                    <div class="border-b border-cyber-border pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-coins text-amber-400"></i>
+                                <span>Configuración de Points por Compra</span>
+                            </h2>
+                            <p class="text-xs text-gray-400">Define cuántos Points ganan los clientes al completar una compra.</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyber-neonCyan text-xs font-bold border border-cyan-500/30">Recompensas por Compra</span>
+                    </div>
+
+                    <form id="adminPointsConfigForm" onsubmit="savePointsRewardConfig(event); return false;" class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Points por cada $1.00:</label>
+                            <input type="number" step="1" min="0" id="admin-points-per-dollar" value="10" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-cyber-neonGreen text-sm font-bold font-orbitron focus:outline-none focus:border-cyber-neonCyan">
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Bono Fijo por Compra (Points):</label>
+                            <input type="number" step="1" min="0" id="admin-points-per-order" value="0" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-amber-400 text-sm font-bold font-orbitron focus:outline-none focus:border-cyber-neonCyan">
+                        </div>
+
+                        <div class="flex items-end">
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyber-neonCyan to-blue-600 text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2 cursor-pointer">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>Guardar Points de Compra</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 2. COSTO EN POINTS DE DIAMANTES Y LÍMITE (LIMITADO / ILIMITADO) -->
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-amber-400/40 space-y-6 shadow-2xl">
+                    <div class="border-b border-cyber-border pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-orbitron font-bold text-lg text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-gem text-cyan-400"></i>
+                                <span>Costo en Points para Canjear Diamantes</span>
+                            </h3>
+                            <p class="text-xs text-gray-400">Ajusta cuántos Points cuesta cada paquete de diamantes y ponlo Limitado si ya muchos lo canjearon.</p>
+                        </div>
+                        <button onclick="loadDiamondPointsConfigForAdmin()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all">
+                            <i class="fa-solid fa-rotate mr-1"></i> Actualizar
+                        </button>
+                    </div>
+
+                    <div id="admin-diamond-points-list" class="space-y-3">
+                        <div class="p-4 rounded-2xl bg-cyber-dark border border-cyber-border flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs" data-pkg-id="110">
+                            <div>
+                                <p class="font-orbitron font-bold text-white text-sm">110 Diamantes</p>
+                                <p class="text-gray-400 font-mono">Canjeados: <span id="diamond-redeemed-110" class="text-cyber-neonCyan">0</span></p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 flex-grow max-w-3xl">
+                                <div>
+                                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Points Necesarios</label>
+                                    <input type="number" min="1" id="diamond-cost-110" value="100" class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-amber-400 font-bold font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Disponibilidad</label>
+                                    <select id="diamond-limit-type-110" onchange="toggleAdminLimitMax('diamond-max-110', this.value)" class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-white font-bold">
+                                        <option value="Ilimitado">Ilimitado</option>
+                                        <option value="Limitado">Limitado</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Máx. Personas</label>
+                                    <input type="number" min="1" id="diamond-max-110" placeholder="Ej. 10" disabled class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-white font-mono disabled:opacity-40">
+                                </div>
+                                <div class="flex items-end">
+                                    <button type="button" onclick="saveDiamondPackageConfig('110', '110 Diamantes')" class="w-full py-2 px-3 rounded-xl bg-cyber-neonCyan text-black font-bold uppercase hover:opacity-90">
+                                        Guardar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-cyber-dark border border-cyber-border flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs" data-pkg-id="341">
+                            <div>
+                                <p class="font-orbitron font-bold text-white text-sm">341 Diamantes</p>
+                                <p class="text-gray-400 font-mono">Canjeados: <span id="diamond-redeemed-341" class="text-cyber-neonCyan">0</span></p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 flex-grow max-w-3xl">
+                                <div>
+                                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Points Necesarios</label>
+                                    <input type="number" min="1" id="diamond-cost-341" value="280" class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-amber-400 font-bold font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Disponibilidad</label>
+                                    <select id="diamond-limit-type-341" onchange="toggleAdminLimitMax('diamond-max-341', this.value)" class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-white font-bold">
+                                        <option value="Ilimitado">Ilimitado</option>
+                                        <option value="Limitado">Limitado</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Máx. Personas</label>
+                                    <input type="number" min="1" id="diamond-max-341" placeholder="Ej. 5" disabled class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-white font-mono disabled:opacity-40">
+                                </div>
+                                <div class="flex items-end">
+                                    <button type="button" onclick="saveDiamondPackageConfig('341', '341 Diamantes')" class="w-full py-2 px-3 rounded-xl bg-cyber-neonCyan text-black font-bold uppercase hover:opacity-90">
+                                        Guardar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-cyber-dark border border-cyber-border flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs" data-pkg-id="572">
+                            <div>
+                                <p class="font-orbitron font-bold text-white text-sm">572 Diamantes</p>
+                                <p class="text-gray-400 font-mono">Canjeados: <span id="diamond-redeemed-572" class="text-cyber-neonCyan">0</span></p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 flex-grow max-w-3xl">
+                                <div>
+                                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Points Necesarios</label>
+                                    <input type="number" min="1" id="diamond-cost-572" value="450" class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-amber-400 font-bold font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Disponibilidad</label>
+                                    <select id="diamond-limit-type-572" onchange="toggleAdminLimitMax('diamond-max-572', this.value)" class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-white font-bold">
+                                        <option value="Ilimitado">Ilimitado</option>
+                                        <option value="Limitado">Limitado</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-gray-400 uppercase mb-1">Máx. Personas</label>
+                                    <input type="number" min="1" id="diamond-max-572" placeholder="Ej. 3" disabled class="w-full bg-cyber-card border border-cyber-border rounded-xl px-3 py-2 text-white font-mono disabled:opacity-40">
+                                </div>
+                                <div class="flex items-end">
+                                    <button type="button" onclick="saveDiamondPackageConfig('572', '572 Diamantes')" class="w-full py-2 px-3 rounded-xl bg-cyber-neonCyan text-black font-bold uppercase hover:opacity-90">
+                                        Guardar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. AGREGAR NUEVO PRODUCTO CANJEABLE CON POINTS + LÍMITE DE PERSONAS -->
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-neonPink/40 space-y-6 shadow-2xl">
+                    <div class="border-b border-cyber-border pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-orbitron font-bold text-lg text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-gifts text-cyber-neonPink"></i>
+                                <span>Agregar Nuevo Producto para Canjear con Points</span>
+                            </h3>
+                            <p class="text-xs text-gray-400">Crea un producto canjeable con Points indicando si es Limitado o Ilimitado y cuántas personas pueden canjearlo.</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-pink-500/20 text-cyber-neonPink text-xs font-bold border border-pink-500/30">Canje con Points</span>
+                    </div>
+
+                    <form id="adminAddPointProductForm" onsubmit="handleCreatePointRedeemProduct(event); return false;" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Nombre del Producto:</label>
+                            <input type="text" id="pointProductName" placeholder="Ej. Pase Booyah o 220 Diamantes" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonPink font-bold">
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Points Requeridos:</label>
+                            <input type="number" min="1" id="pointProductCost" placeholder="Ej. 200" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-amber-400 text-sm font-bold font-orbitron focus:outline-none focus:border-cyber-neonPink">
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Limitado / Ilimitado:</label>
+                            <select id="pointProductLimitType" onchange="toggleAdminLimitMax('pointProductMaxPeople', this.value)" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonPink font-bold">
+                                <option value="Ilimitado">Ilimitado</option>
+                                <option value="Limitado">Limitado</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">¿Cuántas Personas Pueden Canjearlo?</label>
+                            <input type="number" min="1" id="pointProductMaxPeople" placeholder="Ej. 15" disabled class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-cyber-neonCyan text-sm font-bold font-mono focus:outline-none focus:border-cyber-neonPink disabled:opacity-40">
+                        </div>
+
+                        <div class="sm:col-span-2 lg:col-span-4 pt-2">
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyber-neonPink to-purple-600 text-white font-bold text-xs uppercase tracking-wider shadow-neon-pink hover:opacity-90 transition-all flex items-center justify-center space-x-2 cursor-pointer">
+                                <i class="fa-solid fa-plus-circle"></i>
+                                <span>Guardar Producto Canjeable con Points</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="space-y-3 pt-4 border-t border-cyber-border">
+                        <h4 class="font-orbitron font-bold text-sm text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-boxes-stacked text-cyber-neonCyan"></i>
+                            <span>Productos Canjeables con Points Registrados</span>
+                        </h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-gray-300 border-collapse">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-gray-400 uppercase font-orbitron text-[10px]">
+                                        <th class="p-3">Producto</th>
+                                        <th class="p-3">Costo (Points)</th>
+                                        <th class="p-3">Tipo</th>
+                                        <th class="p-3">Cupo / Canjeados</th>
+                                        <th class="p-3 text-center">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminPointProductsTableBody" class="divide-y divide-cyber-border/50">
+                                    <tr>
+                                        <td colspan="5" class="p-6 text-center text-gray-500">Cargando productos canjeables con Points...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: CÓDIGOS DE DESCUENTO (CON APROBACIÓN DE MODERADORES) -->
+            <div id="tab-content-discounts" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-neonCyan/40 space-y-6 shadow-2xl">
+                    <div class="border-b border-cyber-border pb-4 flex items-center justify-between">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-ticket text-cyber-neonCyan"></i>
+                                <span>Crear y Gestionar Códigos de Descuento</span>
+                            </h2>
+                            <p class="text-xs text-gray-400">Configura cupones promocionales y aprueba los códigos propuestos por tus moderadores.</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyber-neonCyan text-xs font-bold border border-cyan-500/30">Control Total Admin</span>
+                    </div>
+
+                    <form id="adminAddDiscountForm" onsubmit="handleCreateDiscountCode(event); return false;" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Código:</label>
+                            <input type="text" id="adminDiscountCode" placeholder="Ej. XMAS2026" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan font-mono uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Descuento: (%)</label>
+                            <input type="number" step="1" min="1" max="100" id="adminDiscountPercent" placeholder="Ej. 15" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-cyber-neonGreen text-sm font-bold font-orbitron focus:outline-none focus:border-cyber-neonCyan">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Juego / Categoría Registrada:</label>
+                            <select id="adminDiscountGame" onchange="onDiscountGameChange(this.value)" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan font-bold">
+                                <option value="ALL">Todos los Juegos y Productos</option>
+                                <option value="freefire">Free Fire</option>
+                                <option value="roblox">Roblox</option>
+                                <option value="mobilelegends">Mobile Legends</option>
+                                <option value="codm">Call of Duty Mobile</option>
+                                <option value="pubg">PUBG Mobile</option>
+                                <option value="subscriptions">Suscripciones (Streaming)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Producto Registrado:</label>
+                            <select id="adminDiscountProduct" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-cyber-neonCyan text-sm focus:outline-none focus:border-cyber-neonCyan font-bold">
+                                <option value="ALL_PRODUCTS">Todos los productos de todos los juegos</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Limitado / Ilimitado:</label>
+                            <select id="adminDiscountLimitType" onchange="toggleDiscountLimitInput(this.value)" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan font-bold">
+                                <option value="Ilimitado">Ilimitado</option>
+                                <option value="Limitado">Limitado (Nº de Usos)</option>
+                            </select>
+                        </div>
+                        <div id="adminDiscountMaxUsesWrapper" class="hidden">
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Máximo de Usos (Ej. 1 o 2):</label>
+                            <input type="number" min="1" id="adminDiscountMaxUses" placeholder="Ej. 2" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Fecha de Caducidad:</label>
+                            <input type="date" id="adminDiscountExpiry" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan font-mono">
+                        </div>
+
+                        <div class="sm:col-span-2 lg:col-span-3 pt-2">
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyber-neonCyan to-blue-600 text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2 cursor-pointer">
+                                <i class="fa-solid fa-plus-circle"></i>
+                                <span>Crear y Activar Código de Descuento</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="space-y-3 pt-4 border-t border-cyber-border">
+                        <h4 class="font-orbitron font-bold text-sm text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-list-check text-cyber-neonCyan"></i>
+                            <span>Lista de Códigos Registrados y Solicitudes de Moderadores</span>
+                        </h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-gray-300 border-collapse">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-gray-400 uppercase font-orbitron text-[10px]">
+                                        <th class="p-3">Código</th>
+                                        <th class="p-3">Descuento</th>
+                                        <th class="p-3">Aplica a</th>
+                                        <th class="p-3">Límite / Caducidad</th>
+                                        <th class="p-3">Creado Por</th>
+                                        <th class="p-3">Estado</th>
+                                        <th class="p-3 text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminDiscountsTableBody" class="divide-y divide-cyber-border/50">
+                                    <tr>
+                                        <td colspan="7" class="p-6 text-center text-gray-500">Cargando códigos de descuento...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: GESTIÓN DE MODERADORES CON SALDO DE DEPÓSITO -->
+            <div id="tab-content-moderators" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-neonCyan/40 space-y-6 shadow-2xl">
+                    <div class="border-b border-cyber-border pb-4 flex items-center justify-between">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-user-shield text-cyber-neonCyan"></i>
+                                <span>Crear y Gestionar Moderadores</span>
+                            </h2>
+                            <p class="text-xs text-gray-400">Crea cuentas de acceso y administra el Saldo de Depósito de tu equipo.</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyber-neonCyan text-xs font-bold border border-cyan-500/30">Personal Autorizado</span>
+                    </div>
+
+                    <form id="adminAddModeratorForm" onsubmit="handleCreateModerator(event); return false;" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Usuario (ID):</label>
+                            <input type="text" id="adminModUsername" placeholder="Ej. carlos" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan font-mono lowercase">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Contraseña:</label>
+                            <input type="text" id="adminModPassword" placeholder="Ej. clave123" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Nombre Completo:</label>
+                            <input type="text" id="adminModName" placeholder="Ej. Carlos Pérez" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Saldo Inicial Depósito ($):</label>
+                            <input type="number" step="0.01" id="adminModInitDeposit" placeholder="Ej. 50.00" value="0" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-amber-400 text-sm font-bold font-orbitron focus:outline-none focus:border-cyber-neonCyan">
+                        </div>
+
+                        <div class="sm:col-span-2 lg:col-span-4 pt-2">
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyber-neonCyan to-blue-600 text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-user-plus"></i>
+                                <span>Registrar Moderador</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="space-y-3 pt-4 border-t border-cyber-border">
+                        <h4 class="font-orbitron font-bold text-sm text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-list-check text-cyber-neonCyan"></i>
+                            <span>Lista y Saldos de Moderadores</span>
+                        </h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-gray-300 border-collapse">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-gray-400 uppercase font-orbitron text-[10px]">
+                                        <th class="p-3">Usuario / Nombre</th>
+                                        <th class="p-3">Contraseña</th>
+                                        <th class="p-3">Saldo Depósito</th>
+                                        <th class="p-3">Saldo Compra</th>
+                                        <th class="p-3">Retiro Total</th>
+                                        <th class="p-3">Estado</th>
+                                        <th class="p-3 text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminModeratorsTableBody" class="divide-y divide-cyber-border/50">
+                                    <tr>
+                                        <td colspan="7" class="p-6 text-center text-gray-500">Cargando moderadores...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 3: BILLETERAS Y SALDOS -->
+            <div id="tab-content-wallet" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-border space-y-6">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-cyber-border pb-6">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white">Solicitudes de Billetera (Depósitos y Retiros)</h2>
+                            <p class="text-xs text-gray-400">Aprueba o rechaza las transferencias bancarias de tus clientes.</p>
+                        </div>
+                        <button onclick="loadAdminWalletRequests()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all">
+                            <i class="fa-solid fa-rotate mr-1"></i> Actualizar
+                        </button>
+                    </div>
+                    <div id="admin-wallet-requests-container" class="space-y-4">
+                        <div class="p-8 text-center text-gray-400 text-xs">Cargando solicitudes de saldo...</div>
+                    </div>
+                </div>
+
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-border space-y-6">
+                    <div class="border-b border-cyber-border pb-4">
+                        <h2 class="font-orbitron font-bold text-xl text-white">Abonar Saldo Manualmente a un Usuario</h2>
+                        <p class="text-xs text-gray-400">Agrega dinero directamente al saldo de la billetera de un cliente por depósito externo o efectivo.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="space-y-1">
+                            <label class="block text-xs font-semibold text-gray-300">Seleccionar Usuario</label>
+                            <select id="admin-manual-uid" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                                <option value="">Cargando clientes...</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="block text-xs font-semibold text-gray-300">Monto a Sumar ($ USD)</label>
+                            <input type="number" step="0.50" id="admin-manual-amount" placeholder="Ej. 10.00" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="block text-xs font-semibold text-gray-300">Motivo / Detalle</label>
+                            <input type="text" id="admin-manual-reason" placeholder="Ej. Bono o Efectivo" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button onclick="addManualBalanceToUser()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all">
+                            <i class="fa-solid fa-wallet mr-1"></i> Acreditar Saldo al Usuario
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 4: CÓDIGOS DE CHEQUES -->
+            <div id="tab-content-checks" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-neonPink/40 space-y-6 shadow-2xl">
+                    <div class="border-b border-cyber-border pb-4 flex items-center justify-between">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-money-check-dollar text-cyber-neonPink"></i>
+                                <span>Gestión de Códigos de Cheques</span>
+                            </h2>
+                            <p class="text-xs text-gray-400">Agrega cheques autorizados. Al ser canjeados por el usuario, se eliminan permanentemente.</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-pink-500/20 text-cyber-neonPink text-xs font-bold border border-pink-500/30">Cheques Activos</span>
+                    </div>
+
+                    <form id="adminAddCheckForm" class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Nº de Depósito (14 a 15 dígitos)</label>
+                            <input type="text" id="adminCheckCode" maxlength="15" placeholder="Ej. 123456789012345" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonPink font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Hora del Emisor (HH:MM)</label>
+                            <input type="text" id="adminCheckHour" maxlength="5" placeholder="00:00" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonPink font-mono text-center tracking-widest">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1 font-semibold uppercase">Valor ($ USD)</label>
+                            <input type="number" step="0.01" id="adminCheckAmount" placeholder="Ej. 25.00" required class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-cyber-neonGreen text-sm font-bold font-orbitron focus:outline-none focus:border-cyber-neonPink">
+                        </div>
+                        <div class="sm:col-span-3 pt-2">
+                            <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyber-neonPink to-purple-600 text-white font-bold text-xs uppercase tracking-wider shadow-neon-pink hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-plus-circle"></i>
+                                <span>Registrar Cheque en el Sistema</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="space-y-3 pt-4 border-t border-cyber-border">
+                        <h4 class="font-orbitron font-bold text-sm text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-list-check text-cyber-neonCyan"></i>
+                            <span>Lista de Cheques Vigentes en Firestore</span>
+                        </h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-gray-300 border-collapse">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-gray-400 uppercase font-orbitron text-[10px]">
+                                        <th class="p-3">Nº Depósito / Cheque</th>
+                                        <th class="p-3">Hora Emisor</th>
+                                        <th class="p-3">Valor ($ USD)</th>
+                                        <th class="p-3 text-center">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminChecksTableBody" class="divide-y divide-cyber-border/50">
+                                    <tr>
+                                        <td colspan="4" class="p-6 text-center text-gray-500">Cargando cheques activos...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 5: TOP VIP -->
+            <div id="tab-content-top" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-amber-500/40 space-y-6 shadow-2xl">
+                    <div class="border-b border-cyber-border pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white flex items-center space-x-2">
+                                <i class="fa-solid fa-trophy text-amber-400"></i>
+                                <span>Gestión del Top VIP Territorial del Ecuador</span>
+                            </h2>
+                            <p class="text-xs text-gray-400">Asigna compradores registrados seleccionando su jerarquía oficial exacta y otorga la insignia de verificación.</p>
+                        </div>
+
+                        <div class="flex items-center space-x-2 bg-cyber-dark border border-amber-500/40 px-3 py-2 rounded-xl">
+                            <i class="fa-solid fa-location-dot text-cyber-neonPink"></i>
+                            <span class="text-xs text-gray-300 font-bold">Ver Ranking de:</span>
+                            <input type="text" id="adminTopCityFilter" oninput="loadAdminTopBuyers()" placeholder="Ej. Sabanilla o Pedro Carbo" value="Sabanilla" class="bg-transparent text-cyber-neonCyan font-bold text-xs focus:outline-none w-36">
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
+                            <div>
+                                <label class="block text-gray-400 mb-1 font-semibold uppercase">Nombre / Usuario VIP</label>
+                                <input type="text" id="adminTopName" placeholder="Ej. ANDY_DJ" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-amber-400 font-bold">
+                            </div>
+
+                            <div>
+                                <label class="block text-gray-400 mb-1 font-semibold uppercase">Región</label>
+                                <select id="adminTopRegion" onchange="onRegionChange(this.value)" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-amber-400 font-semibold">
+                                    <option value="Costa">Costa (Litoral)</option>
+                                    <option value="Sierra">Sierra (Interandina)</option>
+                                    <option value="Oriente">Oriente (Amazónica)</option>
+                                    <option value="Insular">Galápagos (Insular)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-gray-400 mb-1 font-semibold uppercase">Provincia</label>
+                                <select id="adminTopProvince" onchange="onProvinceChange(this.value)" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-amber-400 font-semibold">
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-gray-400 mb-1 font-semibold uppercase">Cantón</label>
+                                <select id="adminTopCanton" onchange="onCantonChange(this.value)" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-amber-400 font-semibold">
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs items-center">
+                            <div>
+                                <label class="block text-gray-400 mb-1 font-semibold uppercase">Parroquia / Sector</label>
+                                <select id="adminTopSector" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-amber-400 font-semibold">
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-gray-400 mb-1 font-semibold uppercase">Total Gastado ($ USD)</label>
+                                <input type="number" step="0.50" id="adminTopAmount" placeholder="Ej. 50.00" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-cyber-neonGreen text-sm font-bold font-orbitron focus:outline-none focus:border-amber-400">
+                            </div>
+
+                            <div class="flex items-center space-x-2 pt-4">
+                                <input type="checkbox" id="adminTopVerified" class="w-4 h-4 rounded accent-cyber-neonCyan cursor-pointer">
+                                <label for="adminTopVerified" class="text-xs font-bold text-cyan-400 cursor-pointer flex items-center space-x-1">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    <span>Otorgar Badge Verificado</span>
+                                </label>
+                            </div>
+
+                            <div class="flex items-end">
+                                <button onclick="addOrUpdateTopBuyer()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-xs uppercase tracking-wider shadow-lg hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-user-plus"></i>
+                                    <span>Guardar VIP</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 pt-4 border-t border-cyber-border">
+                        <h4 class="font-orbitron font-bold text-sm text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-list-ol text-amber-400"></i>
+                            <span>Ranking VIP del Sector Seleccionado</span>
+                        </h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs text-gray-300 border-collapse">
+                                <thead>
+                                    <tr class="border-b border-cyber-border text-gray-400 uppercase font-orbitron text-[10px]">
+                                        <th class="p-3">Posición</th>
+                                        <th class="p-3">Usuario</th>
+                                        <th class="p-3">Estructura Territorial Completa</th>
+                                        <th class="p-3">Total Gastado ($ USD)</th>
+                                        <th class="p-3 text-center">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminTopBuyersTableBody" class="divide-y divide-cyber-border/50">
+                                    <tr>
+                                        <td colspan="5" class="p-6 text-center text-gray-500">Cargando usuarios VIP...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 6: REGISTRAR ID DE JUGADOR -->
+            <div id="tab-content-players" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-border space-y-6">
+                    <div class="border-b border-cyber-border pb-4">
+                        <h2 class="font-orbitron font-bold text-xl text-white">Registrar ID de Jugador Autorizado</h2>
+                        <p class="text-xs text-gray-400">Agrega el ID del juego, apodo, nivel, avatar y año de creación para calcular la antigüedad únicamente en años.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                        <div class="space-y-1">
+                            <label class="block font-semibold text-gray-300">ID de Jugador / UID</label>
+                            <input type="text" id="admin-reg-id" placeholder="Ej. 32432432432" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan font-mono">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="block font-semibold text-gray-300">Nombre o Nickname</label>
+                            <input type="text" id="admin-reg-name" placeholder="Ej. ZENITH_PRO" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan font-bold">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="block font-semibold text-gray-300">Nivel del Juego</label>
+                            <input type="number" id="admin-reg-level" placeholder="Ej. 72" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan font-mono">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <div class="space-y-1">
+                            <label class="block font-semibold text-cyber-neonCyan">URL de Foto de Perfil / Avatar (Cloudinary)</label>
+                            <input type="text" id="admin-reg-avatar" placeholder="https://res.cloudinary.com/.../imagen.jpg" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan font-mono">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="block font-semibold text-amber-400">Año de Creación de la Cuenta</label>
+                            <input type="number" id="admin-reg-created-at" min="2015" max="2030" placeholder="Ej. 2024" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-amber-400 font-mono">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button onclick="registerPlayerInDB()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>Guardar Jugador</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 7: CONSULTAR USUARIOS -->
+            <div id="tab-content-users" class="admin-tab-content hidden space-y-6">
+                <div class="p-6 sm:p-8 rounded-3xl bg-cyber-card border border-cyber-border shadow-xl space-y-6">
+                    <div class="border-b border-cyber-border pb-4">
+                        <h3 class="font-orbitron font-bold text-lg text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-user-check text-cyber-neonCyan"></i>
+                            <span>Consultar Estado y Saldo de Usuario</span>
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1">Ingresa el correo electrónico del usuario para verificar su cuenta y revisar sus saldos.</p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center gap-3">
+                        <input type="email" id="search-user-email" placeholder="Ej. cliente@gmail.com" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-cyber-neonCyan">
+                        <button onclick="verifyUserByEmail()" id="btn-verify-user" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>Verificar</span>
+                        </button>
+                    </div>
+
+                    <div id="user-check-result" class="hidden p-5 rounded-2xl bg-cyber-dark border border-cyber-border space-y-4">
+                        <div class="flex items-center justify-between border-b border-cyber-border/60 pb-3">
+                            <div class="flex items-center space-x-3">
+                                <img id="check-user-photo" src="https://via.placeholder.com/40" class="w-10 h-10 rounded-full border border-cyber-neonCyan">
+                                <div>
+                                    <h4 id="check-user-name" class="font-bold text-white text-sm">Nombre del Usuario</h4>
+                                    <p id="check-user-email" class="text-xs text-cyber-neonCyan font-mono">correo@gmail.com</p>
+                                </div>
+                            </div>
+                            <div id="check-user-status"></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                            <div class="p-4 rounded-xl bg-cyber-card border border-green-500/30 flex flex-col justify-center space-y-1">
+                                <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Saldo Restante (Disponible)</span>
+                                <span id="check-user-balance" class="font-orbitron font-bold text-xl text-cyber-neonGreen">$0.00</span>
+                            </div>
+                            <div class="p-4 rounded-xl bg-cyber-card border border-pink-500/30 flex flex-col justify-center space-y-1">
+                                <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Saldo Gastado (Total Compras)</span>
+                                <span id="check-user-spent" class="font-orbitron font-bold text-xl text-pink-400">$0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 8: ANUNCIOS Y NOTIFICACIONES -->
+            <div id="tab-content-notifs" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-border space-y-6">
+                    <div class="border-b border-cyber-border pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white">Publicar Anuncio o Notificación Directa</h2>
+                            <p class="text-xs text-gray-400">Envía comunicados globales o mensajes privados de recarga a un usuario.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label class="block text-xs font-semibold text-gray-300">Tipo de Destinatario</label>
+                            <select id="admin-notif-type" onchange="toggleNotifTargetInput()" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                                <option value="global">📢 Anuncio Global (Para Todos)</option>
+                                <option value="user">👤 Mensaje Privado (Usuario Específico)</option>
+                            </select>
+                        </div>
+
+                        <div id="notif-user-target-wrapper" class="hidden space-y-1">
+                            <label class="block text-xs font-semibold text-gray-300">Seleccionar Cliente Destinatario</label>
+                            <select id="admin-notif-target-uid" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                                <option value="">Cargando lista de clientes...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label class="block text-xs font-semibold text-gray-300">Categoría del Mensaje</label>
+                            <select id="admin-notif-category" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                                <option value="success">✅ Recarga Exitosa</option>
+                                <option value="failed">❌ Recarga No Exitosa / Fallida</option>
+                                <option value="update">🔄 Anuncio / Actualización del Sistema</option>
+                                <option value="promo">🔥 Promoción Especial</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-xs font-semibold text-gray-300">Título del Mensaje</label>
+                            <input type="text" id="admin-notif-title" placeholder="Ej. ¡Tu recarga de 572 Diamantes fue enviada!" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-gray-300">Contenido o Detalle</label>
+                        <textarea id="admin-notif-body" rows="3" placeholder="Escribe el detalle de la notificación..." class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan"></textarea>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button onclick="sendSystemNotification()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-cyber-neonCyan to-blue-600 text-black font-bold text-xs uppercase tracking-wider shadow-neon-cyan hover:opacity-90 transition-all flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Emitir Mensaje</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 9: CHAT SOPORTE -->
+            <div id="tab-content-chat" class="admin-tab-content hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-cyber-card p-6 rounded-3xl border border-cyber-border space-y-4">
+                        <h3 class="font-orbitron font-bold text-lg text-white">Clientes en Soporte</h3>
+                        <p class="text-xs text-gray-400">Selecciona un usuario para ver su conversación.</p>
+                        <div id="admin-users-list" class="space-y-2 max-h-96 overflow-y-auto">
+                            <span class="text-xs text-gray-500">Cargando chats...</span>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-cyber-card p-6 rounded-3xl border border-cyber-border space-y-4 flex flex-col justify-between">
+                        <div class="border-b border-cyber-border pb-3 flex items-center justify-between">
+                            <div>
+                                <h3 id="active-chat-user-title" class="font-orbitron font-bold text-white text-base">Selecciona un chat</h3>
+                                <p id="active-chat-user-id" class="text-[10px] text-cyber-neonCyan">UID: --</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-green-500/20 text-green-400 text-[10px] font-bold">Panel Admin</span>
+                        </div>
+
+                        <div id="admin-chat-messages" class="h-80 overflow-y-auto space-y-3 p-4 rounded-2xl bg-cyber-dark border border-cyber-border flex flex-col">
+                            <div class="text-center text-xs text-gray-500 my-auto">Elige un cliente de la izquierda para responder.</div>
+                        </div>
+
+                        <div class="flex items-center space-x-2 pt-1">
+                            <input type="text" id="admin-chat-input" placeholder="Escribe tu respuesta como ADMIN..." class="flex-grow bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonPink" onkeypress="handleAdminChatKey(event)">
+                            <button onclick="sendAdminReply()" class="px-5 py-3 rounded-xl bg-cyber-neonPink text-white font-bold text-xs uppercase hover:opacity-90 transition-all shadow-neon-pink">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 10: SISTEMA Y MANTENIMIENTO -->
+            <div id="tab-content-system" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card border border-cyber-border rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl">
+                    <div class="flex items-center space-x-3 border-b border-cyber-border pb-3">
+                        <div class="w-10 h-10 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-power-off"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-orbitron font-bold text-white text-sm sm:text-base">Estado Global de la Web</h3>
+                            <p class="text-[10px] text-gray-400">Apaga o enciende la plataforma en tiempo real</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <label class="block text-gray-300 font-bold uppercase tracking-wider mb-1">Mensaje de Mantenimiento</label>
+                            <textarea id="admin-maintenance-msg" rows="3" class="w-full bg-cyber-dark border border-cyber-border rounded-xl p-3 text-white text-xs focus:outline-none focus:border-red-500 uppercase font-medium">HOLA ESTIMADO USUARIO ESTA PAGINA WEB ESTA EN MATENIMIENTO O CERRADO POR HORA LA PAGINA SE ABRE SI EL ADMINISTRADOR LO DESEA</textarea>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <button onclick="toggleWebsitePower(false)" class="py-3 rounded-xl bg-red-600/20 border border-red-500 text-red-400 font-bold text-xs uppercase tracking-wider hover:bg-red-600 hover:text-white transition-all shadow-[0_0_15px_rgba(255,0,0,0.2)] flex items-center justify-center space-x-2 cursor-pointer">
+                                <i class="fa-solid fa-ban"></i>
+                                <span>Apagar Web</span>
+                            </button>
+                            <button onclick="toggleWebsitePower(true)" class="py-3 rounded-xl bg-green-600/20 border border-green-500 text-green-400 font-bold text-xs uppercase tracking-wider hover:bg-green-600 hover:text-white transition-all shadow-[0_0_15px_rgba(0,255,0,0.2)] flex items-center justify-center space-x-2 cursor-pointer">
+                                <i class="fa-solid fa-power-off"></i>
+                                <span>Encender Web</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 11: CONTROL DE PANTALLA DE CARGA -->
+            <div id="tab-content-overlay" class="admin-tab-content hidden space-y-6">
+                <div class="bg-cyber-card p-6 sm:p-8 rounded-3xl border border-cyber-border space-y-6">
+                    <div class="border-b border-cyber-border pb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-xl text-white">Control de Pantalla de Carga y Órdenes Activas</h2>
+                            <p class="text-xs text-gray-400">Lista de usuarios que tienen el loading activo en su pantalla.</p>
+                        </div>
+                        <button onclick="loadAdminActiveLoadingUsers()" class="px-4 py-2 rounded-xl bg-cyber-dark border border-cyber-border text-cyan-400 text-xs font-semibold hover:bg-cyber-border transition-all">
+                            <i class="fa-solid fa-rotate mr-1"></i> Actualizar Lista
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs text-gray-300 border-collapse">
+                            <thead>
+                                <tr class="border-b border-cyber-border text-gray-400 uppercase font-orbitron text-[10px]">
+                                    <th class="p-3">Usuario / UID</th>
+                                    <th class="p-3">Producto / Juego</th>
+                                    <th class="p-3">ID Jugador</th>
+                                    <th class="p-3">Motivo Personalizado</th>
+                                    <th class="p-3 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-active-loading-table-body" class="divide-y divide-cyber-border/50">
+                                <tr>
+                                    <td colspan="5" class="p-6 text-center text-gray-500">Cargando órdenes activas...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="mt-20 border-t border-cyber-border bg-cyber-card/50 py-6 text-center text-xs text-gray-500">
+            ZenithAdmin Panel &copy; 2026
+        </footer>
+    </div>
+
+    <!-- Notification Box -->
+    <div id="notification-box" class="fixed bottom-5 right-5 z-50 transform translate-y-32 opacity-0 transition-all duration-300 max-w-sm bg-cyber-card border border-cyber-neonCyan p-4 rounded-2xl shadow-neon-cyan flex items-center space-x-3">
+        <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyber-neonCyan flex items-center justify-center text-lg">
+            <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <div>
+            <h5 id="notif-title" class="font-bold text-white text-xs">Éxito</h5>
+            <p id="notif-msg" class="text-gray-300 text-xs">Operación realizada correctamente.</p>
+        </div>
+    </div>
+
+    <!-- MODAL PARA AGREGAR PRODUCTOS AL CATÁLOGO -->
+    <div id="addProductModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-cyber-dark/90 backdrop-blur-md p-4">
+        <div class="bg-cyber-card border border-cyber-border w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-cyber-border pb-3">
+                <h3 class="font-orbitron font-bold text-white text-base">Agregar Nuevo Producto</h3>
+                <button onclick="closeAddProductModal()" class="text-gray-400 hover:text-white text-sm"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <div class="space-y-1">
+                    <label class="block font-semibold text-gray-300 uppercase">Nombre del Paquete:</label>
+                    <input type="text" id="modal-product-name" placeholder="Ej. 1000 Diamantes o Oferta 520" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                </div>
+                <div class="space-y-1">
+                    <label class="block font-semibold text-gray-300 uppercase">Precio ($ USD):</label>
+                    <input type="number" step="0.01" id="modal-product-price" placeholder="Ej. 5.00" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                </div>
+                <div class="space-y-1">
+                    <label class="block font-semibold text-gray-300 uppercase">Tipo de Stock / Límite:</label>
+                    <select id="modal-product-limit" class="w-full bg-cyber-dark border border-cyber-border rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-cyber-neonCyan">
+                        <option value="Ilimitado">Ilimitado</option>
+                        <option value="Limitado">Limitado (Con Stock)</option>
+                    </select>
+                </div>
+                <div class="space-y-1">
+                    <label class="block font-semibold text-amber-300 uppercase">⏰ Tiempo de Oferta (Opcional · Ej. 1D 1H 1M 1S):</label>
+                    <input type="text" id="modal-product-offer-duration" placeholder="Ej. 1D 1H 1M 1S" class="w-full bg-cyber-dark border border-amber-400/40 rounded-xl px-4 py-3 text-amber-200 font-mono text-xs focus:outline-none focus:border-amber-400">
+                </div>
+                <div id="modal-extra-fields"></div>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="closeAddProductModal()" class="px-4 py-2.5 rounded-xl bg-cyber-dark border border-cyber-border text-gray-300 font-bold text-xs">Cancelar</button>
+                <button onclick="submitNewProductModal()" class="px-5 py-2.5 rounded-xl bg-cyber-neonCyan text-black font-bold text-xs uppercase shadow-neon-cyan">Guardar Producto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT DE CAMBIO DE PESTAÑAS, LÍMITES Y PUERTO DE VERIFICACIÓN -->
+    <script>
+        const VERIFICATION_TAB_KEYS = [
+            'orders', 'prices', 'points', 'discounts', 'moderators',
+            'wallet', 'checks', 'top', 'players', 'users',
+            'notifs', 'chat', 'system', 'overlay'
+        ];
+
+        function switchAdminTab(tabName) {
+            document.querySelectorAll('.admin-tab-content').forEach(el => {
+                el.classList.add('hidden');
+            });
+            const selectedContent = document.getElementById(`tab-content-${tabName}`);
+            if (selectedContent) {
+                selectedContent.classList.remove('hidden');
+            }
+            const selectEl = document.getElementById('admin-section-select');
+            if (selectEl && selectEl.value !== tabName) {
+                selectEl.value = tabName;
+            }
+            if (tabName === 'discounts' && typeof window.populateDiscountGameAndProducts === 'function') {
+                window.populateDiscountGameAndProducts();
+            }
+        }
+
+        function toggleDiscountLimitInput(val) {
+            const wrapper = document.getElementById('adminDiscountMaxUsesWrapper');
+            if (val === 'Limitado') {
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+
+        function toggleAdminLimitMax(inputId, mode) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            if (mode === 'Limitado') {
+                input.disabled = false;
+                if (!input.value) input.value = 10;
+            } else {
+                input.disabled = true;
+                input.value = '';
+            }
+        }
+
+        function getVerificationPortNumber() {
+            const input = document.getElementById('verify-port-number');
+            const parsed = parseInt(input && input.value ? input.value : '8080', 10);
+            if (Number.isNaN(parsed) || parsed < 1 || parsed > 65535) return 8080;
+            return parsed;
+        }
+
+        function updateVerificationPortLabel(portValue, stateText = 'STANDBY', tone = 'amber') {
+            const badge = document.getElementById('verify-port-badge');
+            if (!badge) return;
+            const port = Number.isNaN(parseInt(portValue, 10)) ? 8080 : parseInt(portValue, 10);
+            const styles = {
+                ok: 'bg-green-500/20 text-green-400 border-green-500/30',
+                warn: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                amber: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                err: 'bg-red-500/20 text-red-400 border-red-500/30'
+            };
+            badge.className = `px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border ${styles[tone] || styles.amber}`;
+            badge.textContent = `PORT :${port} · ${stateText}`;
+        }
+
+        function toggleVerificationPortLog() {
+            const consoleBox = document.getElementById('verify-port-console');
+            if (consoleBox) {
+                consoleBox.classList.toggle('hidden');
+            }
+        }
+
+        function renderVerificationLogs(entries) {
+            const list = document.getElementById('verify-port-log-list');
+            const ts = document.getElementById('verify-port-timestamp');
+            if (ts) {
+                ts.textContent = new Date().toLocaleTimeString('es-EC');
+            }
+            if (!list) return;
+            list.innerHTML = entries.map(entry => {
+                const colorClass = entry.status === 'OK'
+                    ? 'text-cyber-neonGreen'
+                    : (entry.status === 'WARN' ? 'text-amber-300' : 'text-red-400');
+                const icon = entry.status === 'OK'
+                    ? 'fa-check-circle'
+                    : (entry.status === 'WARN' ? 'fa-triangle-exclamation' : 'fa-circle-xmark');
+                return `<div class="flex items-start space-x-2">
+                    <i class="fa-solid ${icon} ${colorClass} mt-0.5 shrink-0"></i>
+                    <span class="${colorClass} font-bold shrink-0">[${entry.status}]</span>
+                    <span class="text-gray-200">${entry.message}</span>
+                </div>`;
+            }).join('');
+        }
+
+        async function runSystemVerificationPort() {
+            const port = getVerificationPortNumber();
+            const consoleBox = document.getElementById('verify-port-console');
+            if (consoleBox) consoleBox.classList.remove('hidden');
+
+            const logs = [];
+            let warnings = 0;
+            let errors = 0;
+
+            // 1. Verificar pestañas y select de secciones
+            let validTabs = 0;
+            VERIFICATION_TAB_KEYS.forEach(key => {
+                const el = document.getElementById(`tab-content-${key}`);
+                if (el) {
+                    validTabs += 1;
+                } else {
+                    errors += 1;
+                    logs.push({ status: 'FAIL', message: `Falta contenedor #tab-content-${key}` });
+                }
+            });
+            const selectEl = document.getElementById('admin-section-select');
+            const optionCount = selectEl ? selectEl.options.length : 0;
+            logs.push({
+                status: validTabs === VERIFICATION_TAB_KEYS.length && optionCount === VERIFICATION_TAB_KEYS.length ? 'OK' : 'WARN',
+                message: `Secciones DOM: ${validTabs}/${VERIFICATION_TAB_KEYS.length} · Opciones en selector: ${optionCount}`
+            });
+            const tabsStat = document.getElementById('verify-stat-tabs');
+            if (tabsStat) tabsStat.textContent = `${validTabs} / ${VERIFICATION_TAB_KEYS.length}`;
+
+            // 2. Verificar formularios
+            const forms = Array.from(document.querySelectorAll('form'));
+            const formsWithIds = forms.filter(f => Boolean(f.id));
+            logs.push({
+                status: forms.length > 0 && formsWithIds.length === forms.length ? 'OK' : 'WARN',
+                message: `Formularios detectados: ${formsWithIds.length}/${forms.length} con ID asignado`
+            });
+            const formsStat = document.getElementById('verify-stat-forms');
+            if (formsStat) formsStat.textContent = `${formsWithIds.length} / ${forms.length}`;
+
+            // 3. Verificar motor OCR (Tesseract.js)
+            const ocrReady = typeof window.Tesseract !== 'undefined';
+            if (!ocrReady) warnings += 1;
+            logs.push({
+                status: ocrReady ? 'OK' : 'WARN',
+                message: ocrReady ? 'Motor OCR Tesseract.js cargado en memoria' : 'Tesseract.js no detectado aún (revisa red o script CDN)'
+            });
+            const ocrStat = document.getElementById('verify-stat-ocr');
+            if (ocrStat) {
+                ocrStat.textContent = ocrReady ? 'ACTIVO' : 'SIN CDN';
+                ocrStat.className = `font-orbitron font-bold ${ocrReady ? 'text-cyber-neonGreen' : 'text-amber-400'}`;
+            }
+
+            // 4. Verificar funciones esperadas de admin.js
+            const expectedGlobals = [
+                'loginWithGoogleAdmin', 'logoutAdmin', 'loadAdminOrders',
+                'loadCatalogPricesForAdmin', 'savePointsRewardConfig',
+                'handleCreateDiscountCode', 'handleCreateModerator',
+                'loadAdminWalletRequests', 'addOrUpdateTopBuyer',
+                'registerPlayerInDB', 'verifyUserByEmail',
+                'sendSystemNotification', 'sendAdminReply',
+                'toggleWebsitePower', 'loadAdminActiveLoadingUsers'
+            ];
+            const missingGlobals = expectedGlobals.filter(fn => typeof window[fn] !== 'function');
+            if (missingGlobals.length > 0) {
+                warnings += 1;
+                logs.push({
+                    status: 'WARN',
+                    message: `Funciones pendientes en admin.js: ${missingGlobals.join(', ')}`
+                });
+            } else {
+                logs.push({
+                    status: 'OK',
+                    message: `Todas las ${expectedGlobals.length} funciones principales de control están disponibles`
+                });
+            }
+
+            // 5. Probar conectividad HTTP / backend si el puerto responde en el origen actual
+            const host = window.location.hostname || 'localhost';
+            const protocol = window.location.protocol && window.location.protocol.startsWith('http')
+                ? window.location.protocol
+                : 'http:';
+            const probeUrl = `${protocol}//${host}:${port}/app.php`;
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 1500);
+                const resp = await fetch(probeUrl, { method: 'HEAD', signal: controller.signal });
+                clearTimeout(timeoutId);
+                logs.push({
+                    status: 'OK',
+                    message: `Respuesta en puerto :${port} (${probeUrl}) -> HTTP ${resp.status}`
+                });
+            } catch (_err) {
+                warnings += 1;
+                logs.push({
+                    status: 'WARN',
+                    message: `Puerto :${port} sin respuesta HTTP directa (${probeUrl}) — verifica XAMPP/Apache o servidor local`
+                });
+            }
+
+            renderVerificationLogs(logs);
+
+            const healthEl = document.getElementById('verify-stat-health');
+            if (errors > 0) {
+                updateVerificationPortLabel(port, 'ERROR', 'err');
+                if (healthEl) {
+                    healthEl.textContent = 'FALLO';
+                    healthEl.className = 'font-orbitron font-bold text-red-400';
+                }
+            } else if (warnings > 0) {
+                updateVerificationPortLabel(port, 'PARCIAL', 'warn');
+                if (healthEl) {
+                    healthEl.textContent = 'CON AVISOS';
+                    healthEl.className = 'font-orbitron font-bold text-amber-300';
+                }
+            } else {
+                updateVerificationPortLabel(port, 'ONLINE', 'ok');
+                if (healthEl) {
+                    healthEl.textContent = 'ÓPTIMO';
+                    healthEl.className = 'font-orbitron font-bold text-cyber-neonGreen';
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateVerificationPortLabel(getVerificationPortNumber(), 'STANDBY', 'amber');
+            runSystemVerificationPort();
+        });
+    </script>
+
+    <script type="module" src="admin.js"></script>
+</body>
+</html>

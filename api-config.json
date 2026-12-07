@@ -1,4 +1,10 @@
 {
   "apiUrl": "https://confused-trowel-owl.ngrok-free.dev",
-  "updatedAt": "2026-12-06T21:00:00-05:00"
+  "apiBaseUrl": "https://confused-trowel-owl.ngrok-free.dev",
+  "backendUrl": "https://confused-trowel-owl.ngrok-free.dev",
+  "baseUrl": "https://confused-trowel-owl.ngrok-free.dev",
+  "endpoint": "/zenith/app.php",
+  "usersEndpoint": "/zenith/app.php",
+  "botApiUrl": "http://localhost:3001",
+  "updatedAt": "2026-12-07T04:19:27.947Z"
 }

@@ -1250,8 +1250,26 @@
             </div>
         </div>
 
+        <!-- PANEL DE VERIFICACIÓN DE CONEXIÓN (APP.PHP / NGROK) -->
+        <div id="zenith-conn-diag" class="max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 my-3 relative z-10">
+            <div class="bg-[#101827] border border-slate-700/80 rounded-2xl p-4 text-xs text-slate-200 shadow-lg space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span id="zdiag-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <strong class="font-orbitron text-[11px] uppercase tracking-wider text-white">Estado de Conexión</strong>
+                        <span id="zdiag-summary" class="text-slate-300">Verificando...</span>
+                    </div>
+                    <button type="button" onclick="runZenithConnectionCheck()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-cyan-300 transition">
+                        Reintentar verificación
+                    </button>
+                </div>
+
+                <div id="zdiag-details" class="space-y-1.5 pt-1 border-t border-slate-800 font-mono text-[11px]"></div>
+            </div>
+        </div>
+
         <!-- Footer -->
-        <footer class="bg-cyber-dark border-t border-cyber-border py-8 mt-12 text-center text-xs text-gray-400 space-y-3 relative z-10">
+        <footer class="bg-cyber-dark border-t border-cyber-border py-8 mt-6 text-center text-xs text-gray-400 space-y-3 relative z-10">
             <div class="flex flex-wrap justify-center gap-4 sm:space-x-6">
                 <a href="torneofreefire.html" class="hover:text-orange-400 transition-colors">Torneos Free Fire</a>
                 <a href="politica-privacidad.html" class="hover:text-red-400 transition-colors">Política de Privacidad</a>
@@ -1426,6 +1444,137 @@
                 alert("🎁 ¡COSITA OCULTA! Encuéntralo en esta página web.");
             }
         }
+
+        async function getZenithTargetUrl() {
+            let baseUrl = "";
+            try {
+                const cfgRes = await fetch("api-config.json?t=" + Date.now(), { cache: "no-store" });
+                if (cfgRes.ok) {
+                    const cfg = await cfgRes.json();
+                    baseUrl = (cfg.apiBaseUrl || cfg.backendUrl || cfg.baseUrl || "").trim();
+                }
+            } catch (_) {
+                // Si falla api-config.json, seguimos con lo que haya en window
+            }
+
+            if (!baseUrl && window.ZENITH_API_BASE) {
+                baseUrl = String(window.ZENITH_API_BASE).trim();
+            }
+
+            baseUrl = baseUrl.replace(/\/+$/, "");
+            const endpoint = (window.ZENITH_USERS_ENDPOINT || "/zenith/app.php").trim();
+            const cleanEndpoint = endpoint.startsWith("/") ? endpoint : "/" + endpoint;
+
+            return {
+                baseUrl,
+                fullUrl: baseUrl ? `${baseUrl}${cleanEndpoint}` : cleanEndpoint
+            };
+        }
+
+        function renderDiagItems(items, okAll) {
+            const dot = document.getElementById("zdiag-dot");
+            const summary = document.getElementById("zdiag-summary");
+            const details = document.getElementById("zdiag-details");
+            if (!dot || !summary || !details) return;
+
+            if (okAll) {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+                summary.className = "text-emerald-400 font-semibold";
+                summary.textContent = "Todo bien: conexión activa y respondiendo correctamente.";
+            } else {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+                summary.className = "text-rose-400 font-bold";
+                summary.textContent = `Se detectaron ${items.filter(i => !i.ok).length} error(es) de conexión:`;
+            }
+
+            details.innerHTML = items.map(item => {
+                const color = item.ok ? "text-emerald-300" : "text-rose-400";
+                const icon = item.ok ? "✔" : "✖";
+                return `<div class="${color}">${icon} <strong>${item.label}:</strong> ${item.message}</div>`;
+            }).join("");
+        }
+
+        async function runZenithConnectionCheck() {
+            const checks = [];
+            const { baseUrl, fullUrl } = await getZenithTargetUrl();
+
+            if (!baseUrl && fullUrl.startsWith("/")) {
+                checks.push({
+                    ok: false,
+                    label: "URL base",
+                    message: `No se encontró URL base en api-config.json ni window.ZENITH_API_BASE (se intentó "${fullUrl}").`
+                });
+                renderDiagItems(checks, false);
+                return;
+            }
+
+            checks.push({
+                ok: true,
+                label: "Endpoint objetivo",
+                message: fullUrl
+            });
+
+            try {
+                const res = await fetch(fullUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "ngrok-skip-browser-warning": "true"
+                    },
+                    body: JSON.stringify({ action: "ping" })
+                });
+
+                const rawText = await res.text();
+                let parsedJson = null;
+                try {
+                    parsedJson = JSON.parse(rawText);
+                } catch (_) {
+                    parsedJson = null;
+                }
+
+                if (!res.ok) {
+                    let hint = `HTTP ${res.status} ${res.statusText || ""}`.trim();
+                    if (res.status === 404) hint += " — Revisa que la ruta y el archivo app.php existan en el servidor.";
+                    if (res.status === 500) hint += " — Error interno en PHP (revisa sintaxis o conexión a MySQL/phpMyAdmin).";
+                    if (res.status === 502 || res.status === 503) hint += " — Túnel ngrok o Apache/XAMPP apagado o sin respuesta.";
+                    checks.push({ ok: false, label: "Respuesta HTTP", message: hint });
+                } else {
+                    checks.push({ ok: true, label: "Respuesta HTTP", message: `${res.status} OK` });
+                }
+
+                if (parsedJson === null) {
+                    const preview = rawText.slice(0, 120).replace(/\s+/g, " ");
+                    checks.push({
+                        ok: false,
+                        label: "Formato de datos",
+                        message: `El servidor no devolvió JSON válido. Respuesta recibida: "${preview || "vacía"}"`
+                    });
+                } else {
+                    checks.push({
+                        ok: true,
+                        label: "Formato JSON",
+                        message: "Respuesta JSON válida recibida desde app.php."
+                    });
+                }
+            } catch (err) {
+                const msg = (err && err.message) ? err.message : String(err);
+                let cause = msg;
+                if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+                    cause = "No se pudo completar la petición (posible bloqueo CORS, ngrok offline/expirado, falta de internet o URL inválida).";
+                }
+                checks.push({
+                    ok: false,
+                    label: "Error de red / CORS",
+                    message: cause
+                });
+            }
+
+            renderDiagItems(checks, checks.every(c => c.ok));
+        }
+
+        window.addEventListener("load", () => {
+            setTimeout(runZenithConnectionCheck, 400);
+        });
     </script>
 
     <script>
@@ -1434,4 +1583,3 @@
     <script src="app.js" type="module"></script>
 </body>
 </html>
-Súbelo a tu repositorio y recarga con `Ctrl + Shift + R` para comprobar que ya no salgan esos errores `404` en la consola[cite: 14, 20].
